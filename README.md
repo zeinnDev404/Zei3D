@@ -1,6 +1,6 @@
 # Zei3D
 
-Android-first 3D creation suite. The project is independent from Nexora.
+Android-first 3D creation suite. 
 
 ## Current bootstrap
 
