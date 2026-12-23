@@ -32,8 +32,8 @@ android {
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 34
-        versionName = "0.4.6"
+        versionCode = 35
+        versionName = "0.4.7"
         externalNativeBuild {
             cmake { cppFlags += "-std=c++20" }
         }

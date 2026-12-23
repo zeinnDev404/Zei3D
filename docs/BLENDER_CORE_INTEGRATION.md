@@ -5,7 +5,7 @@
 
 ## 1. Pinned Blender source
 
-The donor source is now tracked as a Git submodule:
+The donor source is tracked as a Git submodule:
 
 - Path: `third_party/blender`
 - Repository: https://github.com/Wanderson-Magalhaes/blender_for_android
@@ -13,7 +13,7 @@ The donor source is now tracked as a Git submodule:
 - Release line: Blender 5.3.1 Android
 - License: GPL-3.0-or-later; individual file and bundled dependency notices remain applicable.
 
-Initialize the source with `git submodule update --init --recursive third_party/blender`. The Git submodule pointer is the source baseline; Zei3D does not copy the donor's APK or generated binaries into this repository.
+Initialize the source with `git submodule update --init --recursive third_party/blender`. The dedicated **Blender Android Source Audit** workflow now checks out recursive submodules, verifies the exact pinned commit and root CMake entry point, and publishes an audit artifact. This validates source retrieval and pin integrity only; it does not compile Blender.
 
 The donor is an unofficial study fork. Its maintainer says it is not actively maintained and warns that its tree contains experiments and does not follow Blender's source structure everywhere. The guide documents a full Android ARM64 build and an APK with Blender's native library, runtime payload, scripts and datafiles, but reports device validation primarily on a Galaxy S24 Ultra. Compatibility on the Zei3D target phone is unknown and must be tested directly.
 
@@ -34,8 +34,8 @@ The donor's current build guide records:
 - GCC 14+ or Clang 17+ for host-side Blender code generators.
 - CMake 3.26+ in the donor's documented build; Zei3D's shell currently uses CMake 3.22.1. Keep toolchains isolated or deliberately upgrade after testing.
 - Python 3.13 host tooling and a substantial cross-compiled dependency set.
-- The donor guide estimates about 60 GB for build products and dependency prefixes; its full profile build takes hours. A later guide describes even higher measured disk use for its own full environment. Do not assume a standard GitHub-hosted runner has sufficient disk/RAM.
-- Full profile includes Cycles/Embree, FFmpeg, USD, OpenVDB, Alembic, MaterialX, OpenSubdiv, Python/NumPy, TBB, OIIO/OCIO and other dependencies. The exact feature toggles and packaged runtime must be checked at the pinned commit.
+- The donor guide estimates about 60 GB for build products and dependency prefixes; its full profile build takes hours. Do not assume a standard GitHub-hosted runner has sufficient disk/RAM.
+- Full profile includes Cycles/Embree, FFmpeg, USD, OpenVDB, Alembic, MaterialX, OpenSubdiv, Python/NumPy, TBB, OIIO/OCIO and other dependencies. Exact feature toggles and packaged runtime must be checked at the pinned source.
 
 The donor's APK packaging step copies Blender scripts, datafiles and the essentials asset library; omitting these can make features appear compiled but fail to register or have no bundled assets. Runtime packaging must be validated, not inferred from linker success.
 
@@ -46,6 +46,7 @@ The donor's APK packaging step copies Blender scripts, datafiles and the essenti
 - [x] Inspect Zei3D's Android/native build boundary.
 - [x] Audit donor README, Android build guide, packaging manifest, package script and feature profiles.
 - [x] Pin the donor source as a Git submodule at an exact commit.
+- [x] Add CI verification for recursive source checkout and exact submodule revision.
 - [ ] Audit every nested source submodule, LFS object, patch and third-party license before distributing builds.
 - [ ] Decide whether to retain this donor or migrate to a better-maintained upstream Android port.
 
@@ -91,4 +92,4 @@ No feature is complete merely because a button or panel is visible. Each needs o
 
 ## 6. Current status
 
-This update pins the Blender Android source as a Git submodule and records the donor's actual build/packaging architecture. It does **not** yet compile Blender, link `libblender.so`, launch Blender's viewport inside Zei3D, or add Blender features to the APK. The next milestone is a reproducible ARM64 runtime build and device startup test, followed by the Zei3D hosting spike.
+The pinned Blender source is now automatically checked out and revision-verified by a dedicated CI audit workflow. Zei3D still does **not** compile Blender, link `libblender.so`, launch Blender's viewport inside Zei3D, or include Blender-powered operations in the APK. The next milestone is provisioning a builder that meets the donor's large full-build requirements, producing the ARM64 runtime and validating startup before implementing the Zei3D hosting bridge.
