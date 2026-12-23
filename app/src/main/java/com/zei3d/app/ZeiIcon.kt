@@ -1,5 +1,6 @@
 package com.zei3d.app
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.RectF
@@ -118,6 +119,25 @@ private fun blenderAssetName(name: String): String {
         ?: normalized
 }
 
+/** Shared renderer used by the UI and the Robolectric asset test. */
+internal fun renderBlenderSvg(context: Context, file: String, px: Int): androidx.compose.ui.graphics.ImageBitmap {
+    val assetPath = listOf("blender_icons/$file.svg", "blender-icons/$file.svg")
+        .firstOrNull { path -> runCatching { context.assets.open(path).use { } }.isSuccess }
+        ?: error("Blender SVG asset not found in either supported asset directory: $file.svg")
+    val svg = SVG.getFromAsset(context.assets, assetPath)
+    val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+    val canvas = AndroidCanvas(bitmap)
+    svg.renderToCanvas(canvas, RectF(0f, 0f, px.toFloat(), px.toFloat()))
+    val pixels = IntArray(px * px)
+    bitmap.getPixels(pixels, 0, px, 0, 0, px, px)
+    val visiblePixels = pixels.count { (it ushr 24) != 0 }
+    if (visiblePixels == 0) {
+        bitmap.recycle()
+        error("SVG renderer produced a fully transparent bitmap: $assetPath")
+    }
+    return bitmap.asImageBitmap()
+}
+
 @Composable
 fun ZeiIcon(
     name: String,
@@ -132,36 +152,13 @@ fun ZeiIcon(
     val assetName = remember(name) { blenderAssetName(name) }
     val px = with(density) { size.roundToPx().coerceAtLeast(1) }
 
-    // Only the requested SVG is rasterized and cached; the full Blender library
-    // is bundled as assets and is not decoded during application startup.
+    // Render the exact official SVG on demand and cache the bitmap per size.
     val bitmap = remember(assetName, px) {
-        assetName?.let { file ->
-            runCatching {
-                // Blender's exported SVGs contain Inkscape/Sodipodi editor metadata.
-                // Strip that non-visual metadata before parsing so AndroidSVG can
-                // consistently render the actual icon paths on Android.
-                // Accept generated and legacy asset directory names.
-                val assetPath = "blender_icons/$file.svg"
-                // Parse directly from the packaged original Blender SVG asset.
-                val svgFromAsset = SVG.getFromAsset(context.assets, assetPath)
-                fun rasterize(svg: SVG): androidx.compose.ui.graphics.ImageBitmap {
-                    val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-                    val canvas = AndroidCanvas(bitmap)
-                    // Render the original Blender SVG directly to the Android canvas.
-                    svg.renderToCanvas(canvas, RectF(0f, 0f, px.toFloat(), px.toFloat()))
-                    val pixels = IntArray(px * px)
-                    bitmap.getPixels(pixels, 0, px, 0, 0, px, px)
-                    if (pixels.all { (it ushr 24) == 0 }) {
-                        error("SVG renderer produced a fully transparent bitmap")
-                    }
-                    return bitmap.asImageBitmap()
-                }
-
-                rasterize(svgFromAsset)
-            }.onFailure { error ->
-                Log.e("ZeiIcon", "Failed to render original Blender SVG: $file.svg", error)
-            }.getOrNull()
-        }
+        runCatching { renderBlenderSvg(context, assetName, px) }
+            .onFailure { error ->
+                Log.e("ZeiIcon", "Failed to render original Blender SVG: $assetName.svg", error)
+            }
+            .getOrNull()
     }
 
     if (bitmap != null) {
@@ -173,8 +170,16 @@ fun ZeiIcon(
         )
     } else {
         // Never disguise a failed Blender SVG as a generic cube.
-        val isBlenderIcon = assetName != null
+        val isExplicitBlenderIcon = name.startsWith("bl-") || name.startsWith("blender:") || name.endsWith(".svg", ignoreCase = true)
         val resource = when (name) {
+            "bl-select" -> R.drawable.ic_tool_select
+            "bl-cursor" -> R.drawable.ic_tool_cursor
+            "bl-move" -> R.drawable.ic_tool_move
+            "bl-rotate" -> R.drawable.ic_tool_rotate
+            "bl-scale" -> R.drawable.ic_tool_scale
+            "bl-cube" -> R.drawable.ic_cube
+            "bl-extrude" -> R.drawable.ic_extrude
+            "bl-add" -> R.drawable.ic_plus
             "tool-select" -> R.drawable.ic_tool_select
             "tool-cursor" -> R.drawable.ic_tool_cursor
             "tool-move" -> R.drawable.ic_tool_move
@@ -202,7 +207,7 @@ fun ZeiIcon(
             "search" -> R.drawable.ic_search
             "grid" -> R.drawable.ic_grid
             "blueprint" -> R.drawable.ic_blueprint
-            else -> if (isBlenderIcon) null else R.drawable.ic_cube
+            else -> if (isExplicitBlenderIcon) null else R.drawable.ic_cube
         }
         if (resource != null) {
             Image(
