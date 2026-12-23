@@ -9,13 +9,13 @@ The donor source is tracked as a Git submodule:
 
 - Path: `third_party/blender`
 - Repository: https://github.com/Wanderson-Magalhaes/blender_for_android
-- Exact pinned commit: `741f7f79bb3853b348abecc1dde0b0ab15ce0f94`
+- Exact pinned commit: `d2dd19fa7187a72754cb0e48ebb93bab4049b872`
 - Release line: Blender 5.3.1 Android
 - License: GPL-3.0-or-later; individual file and bundled dependency notices remain applicable.
 
 Initialize the source with `git submodule update --init --recursive third_party/blender`. The dedicated **Blender Android Source Audit** workflow now checks out recursive submodules, verifies the exact pinned commit and root CMake entry point, and publishes an audit artifact. This validates source retrieval and pin integrity only; it does not compile Blender.
 
-The donor is an unofficial study fork. Its maintainer says it is not actively maintained and warns that its tree contains experiments and does not follow Blender's source structure everywhere. The guide documents a full Android ARM64 build and an APK with Blender's native library, runtime payload, scripts and datafiles, but reports device validation primarily on a Galaxy S24 Ultra. Compatibility on the Zei3D target phone is unknown and must be tested directly.
+The donor is an unofficial Android port. The pinned revision is the Blender 5.3.1 Android release commit `d2dd19fa7187a72754cb0e48ebb93bab4049b872` (tag `v5.3.1-android`). It includes published Full ARM64 APK variants and a documented reproducible build/package pipeline. Its release validation is device-specific (including Galaxy S24 Ultra); compatibility on the Zei3D target phone is unknown and must be tested directly. The release's Android APK configuration uses minSdk 31, so runtime activation must be gated on Android 12/API 31 or higher unless the port is deliberately rebuilt for a lower API.
 
 ## 2. Architecture boundary
 
@@ -48,7 +48,7 @@ The donor's APK packaging step copies Blender scripts, datafiles and the essenti
 - [x] Pin the donor source as a Git submodule at an exact commit.
 - [x] Add CI verification for recursive source checkout and exact submodule revision.
 - [ ] Audit every nested source submodule, LFS object, patch and third-party license before distributing builds.
-- [ ] Decide whether to retain this donor or migrate to a better-maintained upstream Android port.
+- [x] Upgrade the pinned donor to the published Blender 5.3.1 Android release commit; retain as the current integration base pending device validation.
 
 ### Stage B — real runtime proof
 
@@ -92,4 +92,4 @@ No feature is complete merely because a button or panel is visible. Each needs o
 
 ## 6. Current status
 
-The pinned Blender source is now automatically checked out and revision-verified by a dedicated CI audit workflow. Zei3D still does **not** compile Blender, link `libblender.so`, launch Blender's viewport inside Zei3D, or include Blender-powered operations in the APK. The next milestone is provisioning a builder that meets the donor's large full-build requirements, producing the ARM64 runtime and validating startup before implementing the Zei3D hosting bridge.
+The pinned Blender 5.3.1 Android release source is revision-verified by the dedicated CI audit workflow. This source update does **not** itself compile Blender, link `libblender.so`, launch Blender's viewport inside Zei3D, or include Blender-powered operations in the Zei3D APK. The next milestone is to build or obtain the matching Full ARM64 runtime, verify its license/provenance and package contents, test startup on the target phone, then implement the Zei3D hosting bridge.
