@@ -52,6 +52,7 @@ The donor's APK packaging step copies Blender scripts, datafiles and the essenti
 
 ### Stage B — real runtime proof
 
+- [x] Add a reproducible entrypoint for the donor FULL ARM64 build and validate the staged native library/runtime archive.
 - [ ] Provision a builder with sufficient storage/RAM and reproducible toolchain versions.
 - [ ] Build the unmodified donor runtime and full runtime payload for ARM64.
 - [ ] Verify Blender startup, Python initialization, Vulkan viewport, input, file browser and .blend load/save on a reference Android device.
@@ -60,6 +61,9 @@ The donor's APK packaging step copies Blender scripts, datafiles and the essenti
 
 ### Stage C — Zei3D runtime bridge
 
+- [x] Compile the donor NativeActivity Java source and resources in the Zei3D app.
+- [x] Register Blender NativeActivity and package staged ARM64 libraries/runtime assets when present.
+- [x] Add a guarded home-screen entry point, shown only when the FULL runtime is staged on Android API 31+.
 - [ ] Integrate lifecycle, native surface, input, keyboard, resize/orientation, pause/resume and low-memory handling.
 - [ ] Preserve Zei3D application ID, launcher identity, themes and project entry points.
 - [ ] Add a versioned JNI/native bridge for Blender scene data, operators, undo/redo and file APIs.
@@ -92,4 +96,6 @@ No feature is complete merely because a button or panel is visible. Each needs o
 
 ## 6. Current status
 
-The pinned Blender 5.3.1 Android release source is revision-verified by the dedicated CI audit workflow. This source update does **not** itself compile Blender, link `libblender.so`, launch Blender's viewport inside Zei3D, or include Blender-powered operations in the Zei3D APK. The next milestone is to build or obtain the matching Full ARM64 runtime, verify its license/provenance and package contents, test startup on the target phone, then implement the Zei3D hosting bridge.
+The pinned Blender 5.3.1 Android source is revision-verified. Zei3D now compiles the donor NativeActivity Java source, declares that activity in its manifest, consumes the donor FULL ARM64 staged libraries/runtime assets through Gradle, and exposes a guarded home-screen entry point only when the required runtime files exist. The build helper is tools/build_blender_android.sh.
+
+Still not complete: this commit has not built or staged libblender.so or blender_runtime.zip, so the Blender launch card remains hidden in ordinary APK builds. Blender viewport startup, operators, and device compatibility are not yet verified, and Zei3D's custom editor is not yet bridged to Blender scene data/operators. A provisioned builder with the donor's full toolchain and storage is still required.
