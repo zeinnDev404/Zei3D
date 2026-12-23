@@ -2,6 +2,7 @@ package com.zei3d.app
 
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
+import android.graphics.RectF
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
@@ -21,6 +22,11 @@ import com.caverock.androidsvg.SVG
 private val blenderIconAliases = mapOf(
     // Existing Blender-style modeling tools used by the 0.3.0 editor.
     "bl-select" to "select_set",
+    "bl-object_data" to "outliner_ob_mesh",
+    "bl-con_pivot" to "pivot_cursor",
+    "bl-keyframe" to "keyframe",
+    "bl-pinned" to "pin",
+    "bl-snap_on" to "snap_on",
     "bl-cursor" to "cursor",
     "bl-move" to "mouse_move",
     "bl-rotate" to "con_transform",
@@ -123,7 +129,7 @@ fun ZeiIcon(
     val density = LocalDensity.current
     // Keep existing Zei3D controls on their proven drawable resources.
     // Only dedicated bl-* modeling icons use Blender SVG assets.
-    val assetName = remember(name) { if (name.startsWith("bl-") || name.startsWith("blender:")) blenderAssetName(name) else null }
+    val assetName = remember(name) { blenderAssetName(name) }
     val px = with(density) { size.roundToPx().coerceAtLeast(1) }
 
     // Only the requested SVG is rasterized and cached; the full Blender library
@@ -149,7 +155,7 @@ fun ZeiIcon(
                     val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
                     val canvas = AndroidCanvas(bitmap)
                     // Render the original Blender SVG directly to the Android canvas.
-                    svg.renderToCanvas(canvas)
+                    svg.renderToCanvas(canvas, RectF(0f, 0f, px.toFloat(), px.toFloat()))
                     val pixels = IntArray(px * px)
                     bitmap.getPixels(pixels, 0, px, 0, 0, px, px)
                     if (pixels.all { (it ushr 24) == 0 }) {
