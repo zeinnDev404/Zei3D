@@ -542,10 +542,17 @@ class MainActivity:ComponentActivity(){
                     Column(Modifier.weight(if(showProperties) .30f else 1f).fillMaxWidth().zeiPanel()){
                         var outlinerQuery by remember { mutableStateOf("") }
                         Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
-                            ZeiIcon("bl-outliner_collection",tint=Color.Unspecified,size=17.dp)
-                            Spacer(Modifier.width(7.dp))
-                            OutlinedTextField(value=outlinerQuery,onValueChange={outlinerQuery=it},singleLine=true,placeholder={Text("Search",fontSize=10.sp,color=muted)},modifier=Modifier.weight(1f).height(31.dp),textStyle=MaterialTheme.typography.bodySmall,shape=RoundedCornerShape(5.dp))
-                            ZeiIcon("bl-add",tint=fg,size=16.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(4.dp))
+                            ZeiIcon("bl-outliner",tint=fg,size=17.dp)
+                            Box(Modifier.weight(1f).padding(horizontal=6.dp).height(26.dp).background(Color(0xFF1F1F1F),RoundedCornerShape(4.dp)).border(1.dp,Color(0xFF454545),RoundedCornerShape(4.dp)).padding(horizontal=7.dp),contentAlignment=Alignment.CenterStart){
+                                Row(verticalAlignment=Alignment.CenterVertically){
+                                    ZeiIcon("bl-viewzoom",tint=muted,size=13.dp);Spacer(Modifier.width(5.dp))
+                                    Box(Modifier.weight(1f)){
+                                        if(outlinerQuery.isEmpty()) Text("Search",color=muted,fontSize=9.sp)
+                                        BasicTextField(value=outlinerQuery,onValueChange={outlinerQuery=it},singleLine=true,textStyle=androidx.compose.ui.text.TextStyle(color=fg,fontSize=9.sp),modifier=Modifier.fillMaxWidth())
+                                    }
+                                }
+                            }
+                            ZeiIcon("bl-outliner_collection",tint=fg,size=17.dp,modifier=Modifier.clickable{status="Outliner display options"}.padding(3.dp))
                         }
                         Divider(color=Color(0xFF171717))
                         Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=5.dp)){
@@ -578,10 +585,28 @@ class MainActivity:ComponentActivity(){
                     if(showOutliner&&showProperties) Spacer(Modifier.height(2.dp))
                     if(showProperties){
                     Column(Modifier.weight(if(showOutliner) .70f else 1f).fillMaxWidth().zeiPanel()){
-                        Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Properties",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)}
+                        var propertiesQuery by remember { mutableStateOf("") }
+                        Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
+                            ZeiIcon("bl-properties",tint=fg,size=17.dp)
+                            Box(Modifier.weight(1f).padding(horizontal=6.dp).height(26.dp).background(Color(0xFF1F1F1F),RoundedCornerShape(4.dp)).border(1.dp,Color(0xFF454545),RoundedCornerShape(4.dp)).padding(horizontal=7.dp),contentAlignment=Alignment.CenterStart){
+                                Row(verticalAlignment=Alignment.CenterVertically){
+                                    ZeiIcon("bl-viewzoom",tint=muted,size=13.dp);Spacer(Modifier.width(5.dp))
+                                    Box(Modifier.weight(1f)){
+                                        if(propertiesQuery.isEmpty()) Text("Search",color=muted,fontSize=9.sp)
+                                        BasicTextField(value=propertiesQuery,onValueChange={propertiesQuery=it},singleLine=true,textStyle=androidx.compose.ui.text.TextStyle(color=fg,fontSize=9.sp),modifier=Modifier.fillMaxWidth())
+                                    }
+                                }
+                            }
+                            Text("⌄",color=muted,fontSize=13.sp)
+                        }
                         Divider(color=muted.copy(alpha=.25f))
                         Row(Modifier.weight(1f)){
-                            Column(Modifier.width(38.dp).fillMaxHeight().background(Color(0xFF242424)),horizontalAlignment=Alignment.CenterHorizontally){listOf("Tool","Render","Output","World","Object","Modifier","Data").forEach{tab->Box(Modifier.fillMaxWidth().background(if(propertyTab==tab)Color(0xFF414141)else Color.Transparent).clickable{propertyTab=tab}.padding(vertical=9.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tab){"Tool"->"bl-preferences";"Render"->"bl-render";"Output"->"bl-output";"World"->"bl-world";"Object"->"bl-object_data";"Modifier"->"bl-modifier";else->"bl-mesh_data"},tint=Color.Unspecified,size=20.dp)}}}
+                            Column(Modifier.width(36.dp).fillMaxHeight().background(Color(0xFF242424)).verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally){
+                                listOf("Tool","Render","Output","View Layer","Scene","World","Collection","Object","Modifier","Particles","Physics","Constraints","Data","Material").forEach{tab->
+                                    val icon=when(tab){"Tool"->"bl-tool_settings";"Render"->"bl-renderlayers";"Output"->"bl-output";"View Layer"->"bl-layer_active";"Scene"->"bl-scene_data";"World"->"bl-world_data";"Collection"->"bl-outliner_collection";"Object"->"bl-object_data";"Modifier"->"bl-modifier";"Particles"->"bl-particle_data";"Physics"->"bl-physics";"Constraints"->"bl-constraint";"Data"->"bl-mesh_data";else->"bl-material_data"}
+                                    Box(Modifier.fillMaxWidth().height(31.dp).background(if(propertyTab==tab)Color(0xFF414141)else Color.Transparent).clickable{propertyTab=tab}.padding(vertical=5.dp),contentAlignment=Alignment.Center){ZeiIcon(icon,tint=null,size=19.dp)}
+                                }
+                            }
                             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(6.dp)){
                                 Text(when(propertyTab){"Tool"->"Active Tool";"Render"->"Viewport";"Output"->"Output Settings";"World"->"World";"Modifier"->"Modifier Stack";"Data"->"Object Data";else->active?.name?:"No object selected"},color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
                                 when(propertyTab){
