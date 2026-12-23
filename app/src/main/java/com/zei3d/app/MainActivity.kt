@@ -636,14 +636,24 @@ class MainActivity:ComponentActivity(){
                             Column(Modifier.width(36.dp).fillMaxHeight().background(Color(0xFF242424)).verticalScroll(rememberScrollState()),horizontalAlignment=Alignment.CenterHorizontally){
                                 listOf("Tool","Render","Output","View Layer","Scene","World","Collection","Object","Modifier","Particles","Physics","Constraints","Data","Material").forEach{tab->
                                     val icon=when(tab){"Tool"->"bl-tool_settings";"Render"->"bl-renderlayers";"Output"->"bl-output";"View Layer"->"bl-layer_active";"Scene"->"bl-scene_data";"World"->"bl-world_data";"Collection"->"bl-outliner_collection";"Object"->"bl-object_data";"Modifier"->"bl-modifier";"Particles"->"bl-particle_data";"Physics"->"bl-physics";"Constraints"->"bl-constraint";"Data"->"bl-mesh_data";else->"bl-material_data"}
-                                    Box(Modifier.fillMaxWidth().height(31.dp).background(if(propertyTab==tab)Color(0xFF414141)else Color.Transparent).clickable{propertyTab=tab}.padding(vertical=5.dp),contentAlignment=Alignment.Center){ZeiIcon(icon,tint=null,size=19.dp)}
+                                    Box(Modifier.fillMaxWidth().height(31.dp).background(if(propertyTab==tab)Color(0xFF3A3029)else Color.Transparent).clickable{propertyTab=tab}.padding(vertical=5.dp),contentAlignment=Alignment.Center){ZeiIcon(icon,tint=if(propertyTab==tab)Color(0xFFC58A5A) else null,size=19.dp)}
                                 }
                             }
                             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(6.dp)){
-                                Text(when(propertyTab){"Tool"->"Active Tool";"Render"->"Viewport";"Output"->"Output Settings";"World"->"World";"Modifier"->"Modifier Stack";"Data"->"Object Data";else->active?.name?:"No object selected"},color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+                                if(propertyTab!="Object") Text(when(propertyTab){"Tool"->"Active Tool";"Render"->"Viewport";"Output"->"Output Settings";"World"->"World";"Modifier"->"Modifier Stack";"Data"->"Object Data";else->propertyTab},color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
+                                if(propertyTab=="Object" && active!=null){
+                                    Row(Modifier.fillMaxWidth().padding(vertical=5.dp),verticalAlignment=Alignment.CenterVertically){
+                                        ZeiIcon("bl-object_data",tint=fg,size=19.dp)
+                                        Text(active.name,color=fg,fontSize=11.sp,modifier=Modifier.padding(start=7.dp).weight(1f))
+                                        ZeiIcon("bl-pinned",tint=muted,size=17.dp)
+                                    }
+                                    Row(Modifier.fillMaxWidth().height(29.dp).background(Color(0xFF252525),RoundedCornerShape(3.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(3.dp)).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
+                                        ZeiIcon("bl-object_data",tint=fg,size=16.dp);Text(active.name,color=fg,fontSize=9.sp,modifier=Modifier.padding(start=7.dp).weight(1f));Text("⌄",color=muted,fontSize=11.sp)
+                                    }
+                                }
                                 when(propertyTab){
                                     "Tool" -> {
-                                        listOf("Select","Move","Rotate","Scale").forEach{tool->
+                                        listOf("Select Box","Move","Rotate","Scale").forEach{tool->
                                             Row(Modifier.fillMaxWidth().padding(vertical=2.dp).background(if(activeTool==tool)BlenderOrange.copy(alpha=.18f) else alt,RoundedCornerShape(3.dp)).clickable{activeTool=tool;status="$tool tool selected"}.padding(7.dp),verticalAlignment=Alignment.CenterVertically){
                                                 Text(tool,color=if(activeTool==tool)BlenderOrange else fg,fontSize=9.sp)
                                                 Spacer(Modifier.weight(1f))
