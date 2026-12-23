@@ -188,7 +188,7 @@ class MainActivity:ComponentActivity(){
             },
         contentAlignment=Alignment.Center
     ){
-        Box(if(vertical) Modifier.width(2.dp).fillMaxHeight(.72f) else Modifier.height(2.dp).fillMaxWidth(.72f).align(Alignment.Center), Modifier.background(Color(0xFF777777),RoundedCornerShape(2.dp)))
+        Box((if(vertical) Modifier.width(2.dp).fillMaxHeight(.72f) else Modifier.height(2.dp).fillMaxWidth(.72f)).background(Color(0xFF777777),RoundedCornerShape(2.dp)))
     }
 }
 
