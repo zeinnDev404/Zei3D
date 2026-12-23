@@ -59,7 +59,7 @@ val blenderIconAssets = file("src/main/assets/blender_icons_svg")
 val importBlenderIcons = tasks.register("importBlenderIcons") {
     outputs.dir(blenderIconAssets)
     outputs.upToDateWhen {
-        blenderIconAssets.listFiles()?.count { it.isFile && it.extension == "svg" } ?: 0 >= 700
+        (blenderIconAssets.listFiles()?.count { it.isFile && it.extension == "svg" } ?: 0) >= 700
     }
     doLast {
         blenderIconAssets.mkdirs()
