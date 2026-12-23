@@ -23,9 +23,18 @@ def run(*args: str, cwd: Path | None = None) -> None:
 
 def main() -> None:
     # Reuse the checked-out asset set on subsequent Gradle invocations.
-    if DEST.is_dir() and any(DEST.glob("*.svg")) and (DEST / "icon_catalog.json").is_file():
-        print(f"Blender SVG icons already present in {DEST}")
-        return
+    existing_svgs = list(DEST.glob("*.svg")) if DEST.is_dir() else []
+    catalog_path = DEST / "icon_catalog.json"
+    # Do not trust a stale partial directory. Blender's current official SVG
+    # library contains 800+ files; incomplete caches must be rebuilt.
+    if len(existing_svgs) >= 800 and catalog_path.is_file():
+        try:
+            catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+            if int(catalog.get("icon_count", 0)) >= 800:
+                print(f"Verified Blender SVG cache: {len(existing_svgs)} assets in {DEST}")
+                return
+        except (OSError, ValueError, TypeError):
+            pass
 
     with tempfile.TemporaryDirectory(prefix="zei3d-blender-icons-") as tmp:
         checkout = Path(tmp) / "blender"
