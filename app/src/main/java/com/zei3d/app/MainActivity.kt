@@ -649,10 +649,15 @@ class MainActivity:ComponentActivity(){
                                         if(active==null) Text("Select an object in the Outliner or viewport.",color=muted,fontSize=8.sp,modifier=Modifier.padding(top=7.dp))
                                         else {
                                             listOf("Location","Rotation","Scale").forEachIndexed{g,label->
-                                                Text(label,color=fg,fontSize=9.sp,fontWeight=FontWeight.Medium,modifier=Modifier.padding(top=8.dp,bottom=3.dp))
+                                                Row(Modifier.fillMaxWidth().height(27.dp).background(Color(0xFF454545),RoundedCornerShape(4.dp)).padding(horizontal=8.dp),verticalAlignment=Alignment.CenterVertically){Text("⌄",color=fg,fontSize=12.sp);Text(label,color=fg,fontSize=9.sp,fontWeight=FontWeight.Medium,modifier=Modifier.padding(start=6.dp));Spacer(Modifier.weight(1f));ZeiIcon("bl-three_dots",tint=muted,size=13.dp)}
                                                 val vals=when(g){0->listOf(active.location.x,active.location.y,active.location.z);1->listOf(active.rotation.x,active.rotation.y,active.rotation.z);else->listOf(active.scale.x,active.scale.y,active.scale.z)}
                                                 listOf("X","Y","Z").forEachIndexed{a,axis->
-                                                    Row(Modifier.fillMaxWidth().padding(vertical=2.dp),verticalAlignment=Alignment.CenterVertically){Text(axis,color=muted,fontSize=8.sp,modifier=Modifier.width(14.dp));Text("%.2f".format(vals[a]),color=fg,fontSize=8.sp,modifier=Modifier.weight(1f).background(alt,RoundedCornerShape(2.dp)).padding(5.dp));Text("−",color=fg,modifier=Modifier.clickable{transform(g,a,vals[a]-(if(g==2).1f else 1f))}.padding(horizontal=5.dp));Text("+",color=BlenderOrange,modifier=Modifier.clickable{transform(g,a,vals[a]+(if(g==2).1f else 1f))}.padding(horizontal=5.dp))}
+                                                    Row(Modifier.fillMaxWidth().padding(vertical=1.dp),verticalAlignment=Alignment.CenterVertically){
+                                                        Text(axis,color=muted,fontSize=9.sp,modifier=Modifier.width(18.dp))
+                                                        Box(Modifier.weight(1f).height(25.dp).background(Color(0xFF555555),RoundedCornerShape(2.dp)).clickable{transform(g,a,vals[a]+(if(g==2).1f else 1f))}.padding(horizontal=6.dp),contentAlignment=Alignment.Center){Text(if(g==2)"%.3f".format(vals[a]) else if(g==1)"%.0f°".format(vals[a]) else "%.2f m".format(vals[a]),color=fg,fontSize=9.sp)}
+                                                        ZeiIcon("bl-decorate_locked",tint=muted,size=14.dp,modifier=Modifier.padding(horizontal=4.dp))
+                                                        ZeiIcon("bl-dot",tint=fg,size=10.dp,modifier=Modifier.clickable{status="Keyframe control"})
+                                                    }
                                                 }
                                             }
                                             Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.padding(top=7.dp)){
