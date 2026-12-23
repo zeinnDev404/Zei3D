@@ -119,6 +119,20 @@ class MainActivity:ComponentActivity(){
                 Text("›",color=accent,fontSize=22.sp)
             }
         }
+        if (BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT >= 31) {
+            Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.fillMaxWidth().clickable {
+                context.startActivity(android.content.Intent(context, org.blender.blender.BlenderActivity::class.java))
+            }) {
+                Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
+                    ZeiIcon("blender",tint=accent,size=27.dp);Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Open Blender Engine",color=fg,fontSize=15.sp,fontWeight=FontWeight.SemiBold)
+                        Text("Original Blender 5.3.1 runtime and viewport",color=muted,fontSize=11.sp)
+                    }
+                    Text("›",color=accent,fontSize=22.sp)
+                }
+            }
+        }
         Row(horizontalArrangement=Arrangement.spacedBy(10.dp),modifier=Modifier.fillMaxWidth()){
             Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.weight(1f).clickable{openProjectLauncher.launch(arrayOf("application/json","application/octet-stream","*/*"))}){
                 Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("folder-open",tint=accent,size=19.dp);Spacer(Modifier.width(9.dp));Column{Text("Open Project",color=fg,fontSize=12.sp,fontWeight=FontWeight.Medium);Text("Browse files",color=muted,fontSize=9.sp)}}
