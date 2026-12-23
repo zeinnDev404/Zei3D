@@ -15,7 +15,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.caverock.androidsvg.SVG
@@ -57,6 +56,14 @@ private val blenderIconAliases = mapOf(
 
     // Existing Zei3D controls now resolve to Blender's official SVG artwork.
     "plus" to "add",
+    "cube" to "mesh_cube",
+    "cursor" to "cursor",
+    "crosshair" to "cursor",
+    "camera" to "camera_data",
+    "lightbulb" to "light",
+    "layers" to "outliner_collection",
+    "settings" to "preferences",
+    "extrude" to "bordermove",
     "folder-open" to "file_folder",
     "sun" to "light",
     "moon" to "world",
@@ -147,16 +154,20 @@ fun ZeiIcon(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    // Keep existing Zei3D controls on their proven drawable resources.
-    // Only dedicated bl-* modeling icons use Blender SVG assets.
     val assetName = remember(name) { blenderAssetName(name) }
     val px = with(density) { size.roundToPx().coerceAtLeast(1) }
 
-    // Render the exact official SVG on demand and cache the bitmap per size.
+    // Every visible UI icon must come from Blender's original SVG library.
+    // On a missing mapping, use Blender's own question icon rather than a
+    // Zei3D-made drawable or generic Android resource.
     val bitmap = remember(assetName, px) {
         runCatching { renderBlenderSvg(context, assetName, px) }
+            .recoverCatching { error ->
+                Log.e("ZeiIcon", "Original Blender icon unavailable: $assetName.svg", error)
+                renderBlenderSvg(context, "question", px)
+            }
             .onFailure { error ->
-                Log.e("ZeiIcon", "Failed to render original Blender SVG: $assetName.svg", error)
+                Log.e("ZeiIcon", "Even Blender's fallback SVG could not render", error)
             }
             .getOrNull()
     }
@@ -169,55 +180,7 @@ fun ZeiIcon(
             colorFilter = tint?.takeUnless { it == Color.Unspecified }?.let { ColorFilter.tint(it) }
         )
     } else {
-        // Never disguise a failed Blender SVG as a generic cube.
-        val isExplicitBlenderIcon = name.startsWith("bl-") || name.startsWith("blender:") || name.endsWith(".svg", ignoreCase = true)
-        val resource = when (name) {
-            "bl-select" -> R.drawable.ic_tool_select
-            "bl-cursor" -> R.drawable.ic_tool_cursor
-            "bl-move" -> R.drawable.ic_tool_move
-            "bl-rotate" -> R.drawable.ic_tool_rotate
-            "bl-scale" -> R.drawable.ic_tool_scale
-            "bl-cube" -> R.drawable.ic_cube
-            "bl-extrude" -> R.drawable.ic_extrude
-            "bl-add" -> R.drawable.ic_plus
-            "tool-select" -> R.drawable.ic_tool_select
-            "tool-cursor" -> R.drawable.ic_tool_cursor
-            "tool-move" -> R.drawable.ic_tool_move
-            "tool-rotate" -> R.drawable.ic_tool_rotate
-            "tool-scale" -> R.drawable.ic_tool_scale
-            "plus" -> R.drawable.ic_plus
-            "folder-open" -> R.drawable.ic_folder_open
-            "sun" -> R.drawable.ic_sun
-            "moon" -> R.drawable.ic_moon
-            "arrow-left" -> R.drawable.ic_arrow_left
-            "cube" -> R.drawable.ic_cube
-            "cursor" -> R.drawable.ic_cursor
-            "crosshair" -> R.drawable.ic_crosshair
-            "move" -> R.drawable.ic_move
-            "scale" -> R.drawable.ic_scale
-            "rotate" -> R.drawable.ic_rotate
-            "camera" -> R.drawable.ic_camera
-            "lightbulb" -> R.drawable.ic_lightbulb
-            "layers" -> R.drawable.ic_layers
-            "settings" -> R.drawable.ic_settings
-            "extrude" -> R.drawable.ic_extrude
-            "save" -> R.drawable.ic_save
-            "undo" -> R.drawable.ic_undo
-            "redo" -> R.drawable.ic_redo
-            "search" -> R.drawable.ic_search
-            "grid" -> R.drawable.ic_grid
-            "blueprint" -> R.drawable.ic_blueprint
-            else -> if (isExplicitBlenderIcon) null else R.drawable.ic_cube
-        }
-        if (resource != null) {
-            Image(
-                painter = painterResource(resource),
-                contentDescription = name,
-                modifier = modifier.size(size),
-                colorFilter = tint?.let { ColorFilter.tint(it) }
-            )
-        } else {
-            Log.e("ZeiIcon", "Blender SVG unavailable after load attempt: $name")
-        }
+        // Do not silently substitute a custom Zei3D icon.
+        Log.e("ZeiIcon", "No original Blender SVG could be displayed for: $name")
     }
 }
