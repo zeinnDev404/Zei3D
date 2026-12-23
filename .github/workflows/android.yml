@@ -52,6 +52,7 @@ jobs:
           test -s "$STAGE/lib/arm64-v8a/libblender.so"
           test -s "$STAGE/assets/blender_runtime.zip"
           test -s "$STAGE/assets/blender_runtime.rev"
+          python3 tools/verify_blender_runtime.py --stage "$STAGE"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
