@@ -22,6 +22,11 @@ def run(*args: str, cwd: Path | None = None) -> None:
 
 
 def main() -> None:
+    # Reuse the checked-out asset set on subsequent Gradle invocations.
+    if DEST.is_dir() and any(DEST.glob("*.svg")) and (DEST / "icon_catalog.json").is_file():
+        print(f"Blender SVG icons already present in {DEST}")
+        return
+
     with tempfile.TemporaryDirectory(prefix="zei3d-blender-icons-") as tmp:
         checkout = Path(tmp) / "blender"
         run("git", "clone", "--depth", "1", "--filter=blob:none", "--sparse", REPO, str(checkout))
