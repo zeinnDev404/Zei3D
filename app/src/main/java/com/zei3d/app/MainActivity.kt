@@ -397,10 +397,17 @@ class MainActivity:ComponentActivity(){
                     ZeiIcon("blueprint",tint=fg,size=16.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(4.dp))
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
-                    Column(Modifier.width(50.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(horizontal=2.dp, vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    Column(
+                        Modifier.width(68.dp).fillMaxHeight()
+                            .background(Color(0xFF303030))
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal=5.dp, vertical=7.dp),
+                        horizontalAlignment=Alignment.CenterHorizontally
+                    ){
                         val sidebarTools = listOf(
-                            "Select Box","3D Cursor","Move","Rotate","Scale","Transform","Annotate","Measure","Add Cube",
-                            "Extrude","Inset","Bevel","Loop Cut","Knife","Poly Build","Spin","Smooth","Randomize",
+                            "Select Box","3D Cursor","Move","Rotate","Scale","Transform",
+                            "Annotate","Measure","Add Cube","Extrude","Inset","Bevel",
+                            "Loop Cut","Knife","Poly Build","Spin","Smooth","Randomize",
                             "Edge Slide","Vertex Slide","Shrink/Fatten","Push/Pull","Shear","To Sphere","Rip Region"
                         )
                         sidebarTools.forEachIndexed { index, tool ->
@@ -432,23 +439,25 @@ class MainActivity:ComponentActivity(){
                                 "Rip Region" -> "bl-rip"
                                 else -> "bl-select"
                             }
-                            Column(
+                            Box(
                                 Modifier.fillMaxWidth()
+                                    .padding(bottom=if(index==5 || index==7 || index==8) 13.dp else 2.dp)
+                                    .height(66.dp)
+                                    .background(
+                                        if(activeTool==tool) Color(0xFF477DBB) else Color(0xFF242424),
+                                        RoundedCornerShape(8.dp)
+                                    )
                                     .clickable {
                                         activeTool = tool
                                         if(index >= 9 && !editMode) {
                                             editMode = true
                                             status = "$tool · Edit Mode enabled"
                                         } else status = "$tool tool selected"
-                                    }
-                                    .background(if(activeTool==tool) Color(0xFF4777B5) else Color.Transparent)
-                                    .padding(vertical=5.dp),
-                                horizontalAlignment=Alignment.CenterHorizontally
+                                    },
+                                contentAlignment=Alignment.Center
                             ) {
-                                ZeiIcon(iconName,tint=null,size=19.dp)
-                                Text(tool,color=if(activeTool==tool)Color.White else fg,fontSize=7.sp,maxLines=2,lineHeight=8.sp)
+                                ZeiIcon(iconName,tint=null,size=37.dp)
                             }
-                            if(index==7 || index==8) Divider(Modifier.padding(vertical=3.dp),color=muted.copy(alpha=.45f))
                         }
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()){
