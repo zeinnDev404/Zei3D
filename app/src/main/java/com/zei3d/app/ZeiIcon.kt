@@ -23,30 +23,30 @@ private val blenderIconAliases = mapOf(
     "bl-select" to "select_set",
     "bl-cursor" to "cursor",
     "bl-move" to "mouse_move",
-    "bl-rotate" to "gesture_rotate",
+    "bl-rotate" to "con_transform",
     "bl-transform" to "con_transform",
     "bl-shear" to "con_transform",
     "bl-scale" to "transform_origins",
-    "bl-annotate" to "greasepencil",
-    "bl-measure" to "orientation_cursor",
+    "bl-annotate" to "brush_data",
+    "bl-measure" to "zoom_selected",
     "bl-cube" to "mesh_cube",
     "bl-extrude" to "mesh_cube",
     "bl-add" to "add",
-    "bl-inset" to "facesel",
-    "bl-rip" to "facesel",
+    "bl-inset" to "face_select",
+    "bl-rip" to "face_select",
     "bl-bevel" to "mod_bevel",
     "bl-loopcut" to "loop_back",
     "bl-polybuild" to "gp_select_points",
     "bl-spin" to "pivot_cursor",
     "bl-smooth" to "mod_smooth",
     "bl-randomize" to "group_vertex",
-    "bl-edgeslide" to "edgesel",
-    "bl-vertexslide" to "vertexsel",
+    "bl-edgeslide" to "edge_select",
+    "bl-vertexslide" to "vertex_select",
     "bl-shrink" to "normals_face",
     "bl-pushpull" to "bordermove",
     "bl-sphere" to "sphere",
     "bl-duplicate" to "duplicate",
-    "bl-knife" to "edgesel",
+    "bl-knife" to "edge_select",
 
     // Existing Zei3D controls now resolve to Blender's official SVG artwork.
     "plus" to "add",
@@ -62,7 +62,7 @@ private val blenderIconAliases = mapOf(
     "tool-scale" to "transform_origins",
     "move" to "transform_origins",
     "scale" to "transform_origins",
-    "rotate" to "gesture_rotate",
+    "rotate" to "con_transform",
     "camera" to "camera_data",
     "lightbulb" to "light",
     "layers" to "outliner_collection",
@@ -134,8 +134,14 @@ fun ZeiIcon(
                 // Blender's exported SVGs contain Inkscape/Sodipodi editor metadata.
                 // Strip that non-visual metadata before parsing so AndroidSVG can
                 // consistently render the actual icon paths on Android.
-                val source = context.assets.open("blender_icons/$file.svg")
-                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                // Accept generated and legacy asset directory names.
+                val assetStream = sequenceOf("blender_icons", "blender-icons")
+                    .mapNotNull { directory ->
+                        runCatching { context.assets.open("$directory/$file.svg") }.getOrNull()
+                    }
+                    .firstOrNull()
+                    ?: error("Original Blender SVG not found: $file.svg")
+                val source = assetStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
                 // Parse the original Blender SVG first. AndroidSVG supports the
                 // SVG namespaces used by Blender; avoid altering valid XML up front.
                 fun rasterize(svgText: String): androidx.compose.ui.graphics.ImageBitmap {
@@ -161,7 +167,7 @@ fun ZeiIcon(
                     rasterize(cleanSvg)
                 }.getOrThrow()
             }.onFailure { error ->
-                Log.w("ZeiIcon", "Failed to render Blender icon: $file.svg", error)
+                Log.e("ZeiIcon", "Failed to render original Blender SVG: $file.svg", error)
             }.getOrNull()
         }
     }
