@@ -517,14 +517,38 @@ class MainActivity:ComponentActivity(){
                 Column(Modifier.fillMaxWidth(.245f).fillMaxHeight().padding(start=1.dp)){
                     if(showOutliner){
                     Column(Modifier.weight(if(showProperties) .30f else 1f).fillMaxWidth().zeiPanel()){
-                        Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Outliner",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=13.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(3.dp))}
-                        Divider(color=muted.copy(alpha=.25f))
-                        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=3.dp)){
-                            Text("▾  Scene Collection",color=fg,fontSize=9.sp,modifier=Modifier.padding(5.dp))
-                            Text("   ▾  Collection",color=fg,fontSize=9.sp,modifier=Modifier.padding(start=7.dp,bottom=3.dp))
-                            objects.forEach{o->Row(Modifier.fillMaxWidth().background(if(o.id==selectedId)Color(0xFF4777B5)else Color.Transparent).clickable{scene.select(o.id);sync("Selected ${o.name}")}.padding(horizontal=7.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically){
-                                ZeiIcon("cube",tint=if(o.id==selectedId)Color.White else muted,size=13.dp);Text(o.name,color=if(o.id==selectedId)Color.White else fg,fontSize=9.sp,modifier=Modifier.weight(1f));ZeiIcon(if(o.visible)"layers" else "blueprint",tint=muted,size=13.dp,modifier=Modifier.clickable{scene.setVisibility(o.id,!o.visible);sync("Visibility changed")})
-                            }}
+                        var outlinerQuery by remember { mutableStateOf("") }
+                        Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
+                            ZeiIcon("bl-outliner_collection",tint=Color.Unspecified,size=17.dp)
+                            Spacer(Modifier.width(7.dp))
+                            OutlinedTextField(value=outlinerQuery,onValueChange={outlinerQuery=it},singleLine=true,placeholder={Text("Search",fontSize=10.sp,color=muted)},modifier=Modifier.weight(1f).height(31.dp),textStyle=MaterialTheme.typography.bodySmall,shape=RoundedCornerShape(5.dp))
+                            ZeiIcon("bl-add",tint=fg,size=16.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(4.dp))
+                        }
+                        Divider(color=Color(0xFF171717))
+                        Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=5.dp)){
+                            Row(Modifier.fillMaxWidth().padding(horizontal=9.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                                ZeiIcon("bl-outliner_collection",tint=fg,size=16.dp)
+                                Text("Scene Collection",color=fg,fontSize=10.sp,modifier=Modifier.padding(start=7.dp))
+                            }
+                            Row(Modifier.fillMaxWidth().padding(start=15.dp,end=7.dp,top=3.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically){
+                                Text("⌄",color=muted,fontSize=14.sp)
+                                ZeiIcon("bl-outliner_collection",tint=fg,size=17.dp,modifier=Modifier.padding(start=5.dp))
+                                Text("Collection",color=fg,fontSize=10.sp,modifier=Modifier.weight(1f).padding(start=6.dp))
+                                ZeiIcon("bl-check",tint=fg,size=15.dp)
+                                ZeiIcon("bl-hide_on",tint=fg,size=16.dp,modifier=Modifier.padding(horizontal=5.dp))
+                                ZeiIcon("bl-camera_data",tint=fg,size=16.dp)
+                            }
+                            objects.filter{it.name.contains(outlinerQuery,true)}.forEach{o->
+                                Row(Modifier.fillMaxWidth().background(if(o.id==selectedId)Color(0xFF454545)else Color.Transparent).clickable{scene.select(o.id);sync("Selected ${o.name}")}.padding(start=34.dp,end=7.dp,top=4.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically){
+                                    Text("›",color=muted,fontSize=15.sp)
+                                    val objectIcon=when(o.type.name){"CAMERA"->"bl-camera_data";"LIGHT"->"bl-light";else->"bl-mesh_cube"}
+                                    ZeiIcon(objectIcon,tint=Color.Unspecified,size=19.dp,modifier=Modifier.padding(horizontal=5.dp))
+                                    Text(o.name,color=fg,fontSize=10.sp,modifier=Modifier.weight(1f))
+                                    ZeiIcon("bl-mesh_data",tint=Color(0xFF26B99A),size=16.dp,modifier=Modifier.padding(end=7.dp))
+                                    ZeiIcon(if(o.visible)"bl-hide_on" else "bl-hide_off",tint=fg,size=16.dp,modifier=Modifier.clickable{scene.setVisibility(o.id,!o.visible);sync("Visibility changed")}.padding(end=7.dp))
+                                    ZeiIcon("bl-camera_data",tint=fg,size=16.dp)
+                                }
+                            }
                         }
                     }
                     }
@@ -534,7 +558,7 @@ class MainActivity:ComponentActivity(){
                         Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Properties",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)}
                         Divider(color=muted.copy(alpha=.25f))
                         Row(Modifier.weight(1f)){
-                            Column(Modifier.width(29.dp).fillMaxHeight().zeiPanel(),horizontalAlignment=Alignment.CenterHorizontally){listOf("Tool","Render","Output","World","Object","Modifier","Data").forEach{tab->Box(Modifier.fillMaxWidth().clickable{propertyTab=tab}.padding(vertical=7.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tab){"Tool"->"settings";"Render"->"camera";"Output"->"save";"World"->"sun";"Object"->"cube";"Modifier"->"layers";else->"blueprint"},tint=if(propertyTab==tab)BlenderOrange else muted,size=16.dp)}}}
+                            Column(Modifier.width(38.dp).fillMaxHeight().background(Color(0xFF242424)),horizontalAlignment=Alignment.CenterHorizontally){listOf("Tool","Render","Output","World","Object","Modifier","Data").forEach{tab->Box(Modifier.fillMaxWidth().background(if(propertyTab==tab)Color(0xFF414141)else Color.Transparent).clickable{propertyTab=tab}.padding(vertical=9.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tab){"Tool"->"bl-preferences";"Render"->"bl-render";"Output"->"bl-output";"World"->"bl-world";"Object"->"bl-object_data";"Modifier"->"bl-modifier";else->"bl-mesh_data"},tint=Color.Unspecified,size=20.dp)}}}
                             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(6.dp)){
                                 Text(when(propertyTab){"Tool"->"Active Tool";"Render"->"Viewport";"Output"->"Output Settings";"World"->"World";"Modifier"->"Modifier Stack";"Data"->"Object Data";else->active?.name?:"No object selected"},color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
                                 when(propertyTab){
