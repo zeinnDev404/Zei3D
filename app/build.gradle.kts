@@ -5,6 +5,17 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val syncBlenderIcons by tasks.registering(Exec::class) {
+    group = "build setup"
+    description = "Download Blender SVG icons when they are not already present."
+    workingDir = rootProject.projectDir
+    commandLine("python3", "tools/sync_blender_icons.py")
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(syncBlenderIcons)
+}
+
 android {
     namespace = "com.zei3d.app"
     compileSdk = 36
