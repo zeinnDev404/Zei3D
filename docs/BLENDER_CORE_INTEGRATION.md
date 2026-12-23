@@ -15,7 +15,7 @@ The donor source is tracked as a Git submodule:
 
 Initialize the source with `git submodule update --init --recursive third_party/blender`. The dedicated **Blender Android Source Audit** workflow now checks out recursive submodules, verifies the exact pinned commit and root CMake entry point, and publishes an audit artifact. This validates source retrieval and pin integrity only; it does not compile Blender.
 
-The donor is an unofficial Android port. The pinned revision is the Blender 5.3.1 Android release commit `d2dd19fa7187a72754cb0e48ebb93bab4049b872` (tag `v5.3.1-android`). It includes published Full ARM64 APK variants and a documented reproducible build/package pipeline. Its release validation is device-specific (including Galaxy S24 Ultra); compatibility on the Zei3D target phone is unknown and must be tested directly. The release's Android APK configuration uses minSdk 31, so runtime activation must be gated on Android 12/API 31 or higher unless the port is deliberately rebuilt for a lower API.
+The donor is an unofficial Android port. The pinned revision is the Blender 5.3.1 Android release commit `d2dd19fa7187a72754cb0e48ebb93bab4049b872` (tag `v5.3.1-android`). Its verified Full Standard ARM64 release APK is used as the binary source for CI staging; CI checks SHA-256 before extracting only the native libraries and runtime assets into Zei3D's package. The upstream release was validated on a Galaxy S24 Ultra; compatibility on the Zei3D target phone remains unverified. The port requires Android 12/API 31 or higher and compatible Vulkan graphics.
 
 ## 2. Architecture boundary
 
@@ -54,7 +54,7 @@ The donor's APK packaging step copies Blender scripts, datafiles and the essenti
 
 - [x] Add a reproducible entrypoint for the donor FULL ARM64 build and validate the staged native library/runtime archive.
 - [ ] Provision a builder with sufficient storage/RAM and reproducible toolchain versions.
-- [ ] Build the unmodified donor runtime and full runtime payload for ARM64.
+- [x] Stage the donor's published Full Standard ARM64 runtime in CI after SHA-256 verification; the separate source-build helper remains available for reproducible native rebuilds.
 - [ ] Verify Blender startup, Python initialization, Vulkan viewport, input, file browser and .blend load/save on a reference Android device.
 - [ ] Repeat tests on the actual Zei3D target phone/GPU; capture startup logs, rendering results and crash traces.
 - [ ] Prove Zei3D can host/control the runtime while preserving app identity and touch UI.
@@ -98,4 +98,4 @@ No feature is complete merely because a button or panel is visible. Each needs o
 
 The pinned Blender 5.3.1 Android source is revision-verified. Zei3D now compiles the donor NativeActivity Java source, declares that activity in its manifest, consumes the donor FULL ARM64 staged libraries/runtime assets through Gradle, and exposes a guarded home-screen entry point only when the required runtime files exist. The build helper is tools/build_blender_android.sh.
 
-Still not complete: this commit has not built or staged libblender.so or blender_runtime.zip, so the Blender launch card remains hidden in ordinary APK builds. Blender viewport startup, operators, and device compatibility are not yet verified, and Zei3D's custom editor is not yet bridged to Blender scene data/operators. A provisioned builder with the donor's full toolchain and storage is still required.
+CI now downloads the pinned donor's Full Standard ARM64 APK, verifies its published SHA-256, and extracts the original libblender.so, dependent ARM64 shared libraries, and blender_runtime.zip into the exact Gradle staging directory. The resulting Zei3D APK can therefore contain Blender's actual native engine and original Vulkan/GHOST viewport rather than only the Compose cube editor. This packaging change is not yet runtime proof: startup, rendering, touch input, file operations, and compatibility on the target phone must still be tested. The Compose editor is not yet bridged to Blender scene data/operators, and full feature parity remains unverified.
