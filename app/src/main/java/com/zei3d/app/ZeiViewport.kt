@@ -16,6 +16,8 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
     private var downX=Float.NaN
     private var downY=Float.NaN
     private var lastDistance=0f
+    private var lastFocusX=0f
+    private var lastFocusY=0f
     private var panMode=false
     private var gestureMoved=false
     private var usedMultiTouch=false
@@ -44,17 +46,24 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
                     downX = Float.NaN
                     downY = Float.NaN
                     lastDistance = spacing(e)
+                    val center = focus(e)
+                    lastFocusX = center.first
+                    lastFocusY = center.second
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     if (e.pointerCount >= 2) {
-                        // Blender-style mobile navigation: a two-finger pinch controls
-                        // zoom only. Finger-centroid movement must not pan the view.
+                        // Two-finger navigation works with every tool: pinch zooms
+                        // while centroid movement pans the viewport.
                         val currentDistance = spacing(e)
+                        val center = focus(e)
                         if (lastDistance > 0f && currentDistance > 0f) {
                             sceneRenderer.zoomByFactor(currentDistance / lastDistance)
                         }
+                        sceneRenderer.panBy(center.first - lastFocusX, center.second - lastFocusY, height.toFloat())
                         lastDistance = currentDistance
+                        lastFocusX = center.first
+                        lastFocusY = center.second
                     } else if (e.pointerCount == 1) {
                         val dx = e.x - lastX
                         val dy = e.y - lastY
@@ -63,10 +72,9 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
                         }
                         if (panMode) {
                             sceneRenderer.panBy(dx, dy, height.toFloat())
-                        } else if (sceneRenderer.isTransformTool()) {
-                            sceneRenderer.dragTransform(dx, dy)
-                        } else {
-                            // One-finger drag always orbits the viewport by default.
+                        } else if (!sceneRenderer.isTransformTool() || !sceneRenderer.dragTransform(dx, dy)) {
+                            // Transform gizmos capture their own drag; empty viewport space
+                            // always remains available for camera orbit.
                             sceneRenderer.orbitBy(dx * 0.45f, dy * 0.45f)
                         }
                     }
@@ -76,6 +84,8 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
                 }
                 MotionEvent.ACTION_POINTER_UP -> {
                     lastDistance = 0f
+                    lastFocusX = 0f
+                    lastFocusY = 0f
                     // Re-anchor the remaining finger to avoid a sudden camera jump.
                     val remainingIndex = if (e.actionIndex == 0) 1 else 0
                     if (remainingIndex < e.pointerCount) {
@@ -190,11 +200,12 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         if(clip[3]<=0f||w<=0f||h<=0f)return null
         return Pair((clip[0]/clip[3]*.5f+.5f)*w,(.5f-clip[1]/clip[3]*.5f)*h)
     }
-    fun dragTransform(dx:Float,dy:Float){
-        val id=activeId?:return
-        val axis=gizmoAxis?:return
+    fun dragTransform(dx:Float,dy:Float):Boolean{
+        val id=activeId?:return false
+        val axis=gizmoAxis?:return false
         val projectedDelta=dx*axisScreenX+dy*axisScreenY
         transformCallback?.invoke(id,axis,projectedDelta*0.012f,0f)
+        return true
     }
     private fun projectMeshPoint(o:SceneObject,p:Vec3,w:Float,h:Float):Pair<Float,Float>?{
         Matrix.setIdentityM(model,0)
