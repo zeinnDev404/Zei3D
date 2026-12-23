@@ -352,7 +352,7 @@ class MainActivity:ComponentActivity(){
         }
         Row(Modifier.weight(1f).fillMaxWidth()){
             Column(Modifier.weight(1f).fillMaxHeight()){
-                Row(Modifier.fillMaxWidth().height(36.dp).zeiPanel(dark).horizontalScroll(rememberScrollState()).padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
+                Row(Modifier.fillMaxWidth().height(32.dp).zeiPanel(dark).horizontalScroll(rememberScrollState()).padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{editMode=!editMode;status=if(!editMode)"Edit Mode · Mesh tools ready" else "Object Mode"}.padding(horizontal=6.dp,vertical=5.dp)){ZeiIcon(if(editMode)"blueprint" else "cube",tint=BlenderOrange,size=14.dp);Spacer(Modifier.width(4.dp));Text(if(editMode)"Edit Mode" else "Object Mode",color=fg,fontSize=9.sp);Text(" ▾",color=muted,fontSize=8.sp)}
                     Box{Text("View",color=fg,fontSize=10.sp,modifier=Modifier.clickable{viewport?.resetView()}.padding(6.dp))}
                     Box{
@@ -414,7 +414,7 @@ class MainActivity:ComponentActivity(){
                     ZeiIcon("plus",tint=BlenderOrange,size=16.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(4.dp))
                     ZeiIcon("blueprint",tint=fg,size=16.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(4.dp))
                 }
-                Row(Modifier.fillMaxWidth().height(31.dp).background(Color(0xFF303030)).padding(horizontal=9.dp),verticalAlignment=Alignment.CenterVertically){
+                Row(Modifier.fillMaxWidth().height(26.dp).background(Color(0xFF303030)).padding(horizontal=9.dp),verticalAlignment=Alignment.CenterVertically){
                     Text("Orientation:",color=muted,fontSize=9.sp)
                     Row(Modifier.padding(start=6.dp).background(Color(0xFF202020),RoundedCornerShape(3.dp)).clickable{status="Orientation: Default"}.padding(horizontal=7.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
                         ZeiIcon("bl-orientation_global",tint=fg,size=13.dp);Spacer(Modifier.width(5.dp));Text("Default",color=fg,fontSize=9.sp);Text("⌄",color=muted,fontSize=9.sp,modifier=Modifier.padding(start=6.dp))
@@ -429,7 +429,7 @@ class MainActivity:ComponentActivity(){
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
                     Column(
-                        Modifier.width(62.dp).fillMaxHeight()
+                        Modifier.width(52.dp).fillMaxHeight()
                             .background(Color(0xFF303030))
                             .verticalScroll(rememberScrollState())
                             .padding(horizontal=5.dp, vertical=7.dp),
@@ -472,8 +472,8 @@ class MainActivity:ComponentActivity(){
                             }
                             Box(
                                 Modifier.fillMaxWidth()
-                                    .padding(bottom=if(index==5 || index==7 || index==8) 10.dp else 2.dp)
-                                    .height(56.dp)
+                                    .padding(bottom=if(index==5 || index==7 || index==8) 8.dp else 2.dp)
+                                    .height(44.dp)
                                     .background(
                                         if(activeTool==tool) Color(0xFF477DBB) else Color(0xFF242424),
                                         RoundedCornerShape(8.dp)
@@ -487,7 +487,7 @@ class MainActivity:ComponentActivity(){
                                     },
                                 contentAlignment=Alignment.Center
                             ) {
-                                ZeiIcon(iconName,tint=null,size=31.dp)
+                                ZeiIcon(iconName,tint=null,size=26.dp)
                             }
                         }
                     }
