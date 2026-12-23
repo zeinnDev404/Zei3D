@@ -11,7 +11,7 @@ import kotlin.math.*
 
 class ZeiViewport(context: Context) : GLSurfaceView(context) {
     private val sceneRenderer = SceneRenderer()
-    private var lastX=0f; private var lastY=0f; private var downX=0f; private var downY=0f; private var lastDistance=0f; private var panMode=false
+    private var lastX=0f; private var lastY=0f; private var downX=0f; private var downY=0f; private var lastDistance=0f; private var lastFocusX=0f; private var lastFocusY=0f; private var panMode=false
     private var onSelect: ((String?) -> Unit)? = null
     private var onTransform: ((String, String, Float, Float) -> Unit)? = null
     fun setInteractionCallbacks(select: (String?) -> Unit, transform: (String, String, Float, Float) -> Unit, meshSelection: ((EditableMesh) -> Unit)? = null) { onSelect=select; onTransform=transform; sceneRenderer.setInteractionCallbacks(select,transform,meshSelection) }
@@ -22,11 +22,16 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
         setOnTouchListener { _, e ->
             when(e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> { lastX=e.x; lastY=e.y; downX=e.x; downY=e.y; sceneRenderer.beginGizmoDrag(e.x,e.y,width.toFloat(),height.toFloat()); true }
-                MotionEvent.ACTION_POINTER_DOWN -> { lastDistance=spacing(e); true }
+                MotionEvent.ACTION_POINTER_DOWN -> { lastDistance=spacing(e); val focus=focus(e); lastFocusX=focus.first; lastFocusY=focus.second; downX=Float.NaN; true }
                 MotionEvent.ACTION_MOVE -> {
                     if(e.pointerCount>=2) {
-                        val d=spacing(e); if(lastDistance>0f && d>0f) sceneRenderer.zoomBy((lastDistance-d)*0.012f)
+                        val d=spacing(e)
+                        val focus=focus(e)
+                        if(lastDistance>0f && d>0f) sceneRenderer.zoomBy((lastDistance-d)*0.012f)
+                        sceneRenderer.panBy(focus.first-lastFocusX,focus.second-lastFocusY,height.toFloat())
                         lastDistance=d
+                        lastFocusX=focus.first
+                        lastFocusY=focus.second
                     } else {
                         val dx=e.x-lastX; val dy=e.y-lastY
                         if(panMode) sceneRenderer.panBy(dx,dy,height.toFloat())
@@ -36,15 +41,16 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
                     lastX=e.x; lastY=e.y; true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if(e.pointerCount==1 && hypot(e.x-downX,e.y-downY)<10f) sceneRenderer.pick(e.x,e.y,width.toFloat(),height.toFloat())
+                    if(e.pointerCount==1 && downX.isFinite() && hypot(e.x-downX,e.y-downY)<10f) sceneRenderer.pick(e.x,e.y,width.toFloat(),height.toFloat())
                     lastDistance=0f; true
                 }
-                MotionEvent.ACTION_POINTER_UP -> { lastDistance=0f; true }
+                MotionEvent.ACTION_POINTER_UP -> { lastDistance=0f; val remaining=if(e.actionIndex==0) 1 else 0; if(remaining<e.pointerCount){lastX=e.getX(remaining);lastY=e.getY(remaining)}; true }
                 else -> true
             }
         }
     }
     private fun spacing(e:MotionEvent):Float { if(e.pointerCount<2)return 0f; return hypot(e.getX(0)-e.getX(1),e.getY(0)-e.getY(1)) }
+    private fun focus(e:MotionEvent):Pair<Float,Float> { if(e.pointerCount<2)return Pair(e.x,e.y); return Pair((e.getX(0)+e.getX(1))*0.5f,(e.getY(0)+e.getY(1))*0.5f) }
     fun setScene(objects:List<SceneObject>, activeId:String?) { val copy=objects.map{it.deepCopy()}; queueEvent{sceneRenderer.setScene(copy,activeId)} }
     fun setTool(tool:String) { queueEvent{sceneRenderer.setTool(tool)} }
     fun setLightTheme(enabled:Boolean){queueEvent{sceneRenderer.setLightTheme(enabled)}}
