@@ -269,10 +269,10 @@ class MainActivity:ComponentActivity(){
                     Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Outliner",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=13.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(3.dp))}
                     Divider(color=muted.copy(alpha=.25f))
                     Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical=3.dp)){
-                        Text("▾  Scene Collection",color=fg,fontSize=9.sp,modifier=Modifier.padding(5.dp))
-                        Text("   ▾  Collection",color=fg,fontSize=9.sp,modifier=Modifier.padding(start=7.dp,bottom=3.dp))
+                        Row(Modifier.padding(5.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("outliner_collection",tint=BlenderOrange,size=13.dp);Spacer(Modifier.width(5.dp));Text("Scene Collection",color=fg,fontSize=9.sp)}
+                        Row(Modifier.padding(start=7.dp,bottom=3.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("outliner_collection",tint=muted,size=12.dp);Spacer(Modifier.width(5.dp));Text("Collection",color=fg,fontSize=9.sp)}
                         objects.forEach{o->Row(Modifier.fillMaxWidth().background(if(o.id==selectedId)Color(0xFF365B91)else Color.Transparent).clickable{scene.select(o.id);sync("Selected ${o.name}")}.padding(horizontal=7.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically){
-                            ZeiIcon("cube",tint=if(o.id==selectedId)Color.White else muted,size=13.dp);Text(o.name,color=if(o.id==selectedId)Color.White else fg,fontSize=9.sp,modifier=Modifier.weight(1f));ZeiIcon(if(o.visible)"layers" else "blueprint",tint=muted,size=13.dp,modifier=Modifier.clickable{scene.setVisibility(o.id,!o.visible);sync("Visibility changed")})
+                            ZeiIcon("outliner_ob_mesh",tint=if(o.id==selectedId)Color.White else muted,size=13.dp);Text(o.name,color=if(o.id==selectedId)Color.White else fg,fontSize=9.sp,modifier=Modifier.weight(1f));ZeiIcon(if(o.visible)"layers" else "blueprint",tint=muted,size=13.dp,modifier=Modifier.clickable{scene.setVisibility(o.id,!o.visible);sync("Visibility changed")})
                         }}
                     }
                 }
@@ -281,7 +281,7 @@ class MainActivity:ComponentActivity(){
                     Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Properties",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)}
                     Divider(color=muted.copy(alpha=.25f))
                     Row(Modifier.weight(1f)){
-                        Column(Modifier.width(29.dp).fillMaxHeight().zeiPanel(),horizontalAlignment=Alignment.CenterHorizontally){listOf("Tool","Render","Output","World","Object","Modifier","Data").forEach{tab->Box(Modifier.fillMaxWidth().clickable{propertyTab=tab}.padding(vertical=7.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tab){"Tool"->"settings";"Render"->"camera";"Output"->"save";"World"->"sun";"Object"->"cube";"Modifier"->"layers";else->"blueprint"},tint=if(propertyTab==tab)BlenderOrange else muted,size=16.dp)}}}
+                        Column(Modifier.width(29.dp).fillMaxHeight().zeiPanel(),horizontalAlignment=Alignment.CenterHorizontally){listOf("Tool","Render","Output","World","Object","Modifier","Data").forEach{tab->Box(Modifier.fillMaxWidth().clickable{propertyTab=tab}.padding(vertical=7.dp),contentAlignment=Alignment.Center){ZeiIcon(when(tab){"Tool"->"tool_settings";"Render"->"render_result";"Output"->"output";"World"->"world";"Object"->"object_data";"Modifier"->"modifier";else->"mesh_data"},tint=if(propertyTab==tab)BlenderOrange else muted,size=16.dp)}}}
                         Column(Modifier.weight(1f).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFF303030),Color(0xFF292929),Color(0xFF242424)))).verticalScroll(rememberScrollState()).padding(start=11.dp,end=7.dp,top=7.dp,bottom=7.dp)){
                             Text(active?.name?:"No object selected",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold)
                             if(active!=null&&propertyTab=="Object"){
