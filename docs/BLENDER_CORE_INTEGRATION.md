@@ -25,6 +25,22 @@ Zei3D currently has a Kotlin/Compose Activity and a separate minimal C++ library
 
 Do not present the donor APK as an integrated Zei3D engine. Do not treat the current cube-only `libzei3d.so` as Blender. Do not mark controls as functional until they invoke real Blender operations and pass tests.
 
+## 2.1 Donor JNI and hosting audit (2026-12-24)
+
+The pinned donor Android Activity was inspected directly at the pinned source revision. Its Java-to-native entry points are limited to:
+
+- `nativeOnCommitText(String)` and `nativeOnKey(...)` for forwarding keyboard input into GHOST.
+- `nativeOpenMainFile(String)` for queuing Blender's existing open-main-file event.
+
+These methods do not expose Blender's `bContext`, `Main` database, active scene, dependency graph, window manager, operator API, undo stack, or save API to the Compose application. The donor Activity extends Android `NativeActivity`; its native glue owns the Android native window and Blender/GHOST event and render loop. The JNI keyboard/file hooks are not a general editor bridge and must not be represented as one.
+
+Consequences:
+
+1. A real Zei3D-to-Blender bridge needs a deliberate native integration layer compiled against the pinned Blender source and invoked on Blender's owning thread with valid context. It must expose narrow, versioned operations and safe data snapshots; arbitrary direct calls into Blender internals from the Compose/UI thread are unsafe.
+2. Hosting the donor's existing `NativeActivity` as a child view is not a valid embedding strategy. A true single-workspace design requires changing the native host/lifecycle and surface ownership, or a separately engineered supported surface handoff. This is a major native port, not an `AndroidView` wrapper.
+3. Until that bridge and host are implemented and tested, keep the existing Blender launch as a clearly labelled separate native workspace. Do not imply that the custom Compose mesh editor controls Blender data.
+4. First native milestone must be a minimal source-built proof: initialize Blender once, create/own the native surface, send a real operator request on the correct thread, return a verified scene snapshot, then save/reopen a `.blend`. Only after that proof should the full mobile operator/UI layer be built.
+
 ## 3. Build constraints and incompatibilities
 
 The donor's current build guide records:
