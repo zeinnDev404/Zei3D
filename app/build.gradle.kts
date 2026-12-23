@@ -7,13 +7,21 @@ plugins {
 
 val syncBlenderIcons by tasks.registering(Exec::class) {
     group = "build setup"
-    description = "Download Blender SVG icons when they are not already present."
+    description = "Download Blender's original SVG UI icon library when needed."
     workingDir = rootProject.projectDir
     commandLine("python3", "tools/sync_blender_icons.py")
 }
 
-tasks.named("preBuild").configure {
+val validateBlenderIcons by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Verify original Blender SVG assets and every statically referenced UI icon."
+    workingDir = rootProject.projectDir
+    commandLine("python3", "tools/validate_blender_icons.py")
     dependsOn(syncBlenderIcons)
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(validateBlenderIcons)
 }
 
 android {
@@ -32,8 +40,8 @@ android {
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 35
-        versionName = "0.4.7"
+        versionCode = 36
+        versionName = "0.4.8"
         externalNativeBuild {
             cmake { cppFlags += "-std=c++20" }
         }
