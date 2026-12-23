@@ -136,25 +136,30 @@ fun ZeiIcon(
                 // consistently render the actual icon paths on Android.
                 val source = context.assets.open("blender_icons/$file.svg")
                     .bufferedReader(Charsets.UTF_8).use { it.readText() }
-                val cleanSvg = source
-                    // Remove editor-only XML blocks, but keep namespace declarations:
-                    // deleting xmlns declarations while leaving prefixed attributes
-                    // makes the SVG invalid XML and causes AndroidSVG to reject it.
-                    .replace(
-                        Regex("<sodipodi:namedview\\b[^>]*>.*?</sodipodi:namedview>", RegexOption.DOT_MATCHES_ALL),
-                        ""
-                    )
-                    .replace(
-                        Regex("<metadata\\b[^>]*>.*?</metadata>", RegexOption.DOT_MATCHES_ALL),
-                        ""
-                    )
-                    // Strip only editor metadata attributes, not their xmlns declarations.
-                    .replace(Regex("\\s+(inkscape|sodipodi):[A-Za-z0-9_-]+=\"[^\"]*\""), "")
-                val svg = SVG.getFromString(cleanSvg)
-                val picture = svg.renderToPicture(px, px)
-                Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).also { bitmap ->
+                // Parse the original Blender SVG first. AndroidSVG supports the
+                // SVG namespaces used by Blender; avoid altering valid XML up front.
+                fun rasterize(svgText: String): androidx.compose.ui.graphics.ImageBitmap {
+                    val svg = SVG.getFromString(svgText)
+                    val picture = svg.renderToPicture(px, px)
+                    val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
                     AndroidCanvas(bitmap).drawPicture(picture)
-                }.asImageBitmap()
+                    return bitmap.asImageBitmap()
+                }
+
+                runCatching { rasterize(source) }.recoverCatching {
+                    // Retry after removing editor-only metadata for unusual exports.
+                    val cleanSvg = source
+                        .replace(
+                            Regex("<sodipodi:namedview\\b[^>]*>.*?</sodipodi:namedview>", RegexOption.DOT_MATCHES_ALL),
+                            ""
+                        )
+                        .replace(
+                            Regex("<metadata\\b[^>]*>.*?</metadata>", RegexOption.DOT_MATCHES_ALL),
+                            ""
+                        )
+                        .replace(Regex("\\s+(inkscape|sodipodi):[A-Za-z0-9_-]+=\\"[^\\"]*\\""), "")
+                    rasterize(cleanSvg)
+                }.getOrThrow()
             }.onFailure { error ->
                 Log.w("ZeiIcon", "Failed to render Blender icon: $file.svg", error)
             }.getOrNull()
