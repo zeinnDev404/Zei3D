@@ -28,7 +28,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          expected="741f7f79bb3853b348abecc1dde0b0ab15ce0f94"
+          expected="d2dd19fa7187a72754cb0e48ebb93bab4049b872"
           test -d third_party/blender
           actual="$(git -C third_party/blender rev-parse HEAD)"
           echo "Expected Blender source: $expected"
