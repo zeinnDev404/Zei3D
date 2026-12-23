@@ -91,21 +91,22 @@ fun ZeiIcon(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val assetName = remember(name) { blenderAssetName(name) }
+    // Keep existing Zei3D controls on their proven drawable resources.
+    // Only dedicated bl-* modeling icons use Blender SVG assets.
+    val assetName = remember(name) { if (name.startsWith("bl-")) blenderAssetName(name) else null }
     val px = with(density) { size.roundToPx().coerceAtLeast(1) }
 
     // Only the requested SVG is rasterized and cached; the full Blender library
     // is bundled as assets and is not decoded during application startup.
     val bitmap = remember(assetName, px) {
-        runCatching {
-            val picture = SVG.getFromAsset(
-                context.assets,
-                "blender_icons/$assetName.svg"
-            ).renderToPicture(px, px)
-            Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).also {
-                AndroidCanvas(it).drawPicture(picture)
-            }.asImageBitmap()
-        }.getOrNull()
+        assetName?.let { file ->
+            runCatching {
+                val picture = SVG.getFromAsset(context.assets, "blender_icons/$file.svg").renderToPicture(px, px)
+                Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).also {
+                    AndroidCanvas(it).drawPicture(picture)
+                }.asImageBitmap()
+            }.getOrNull()
+        }
     }
 
     if (bitmap != null) {
