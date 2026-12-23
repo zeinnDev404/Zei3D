@@ -46,8 +46,8 @@ android {
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 39
-        versionName = "0.5.1"
+        versionCode = 40
+        versionName = "0.5.2"
         buildConfigField("boolean", "BLENDER_RUNTIME_AVAILABLE", blenderRuntimeAvailable.toString())
         externalNativeBuild {
             cmake { cppFlags += "-std=c++20" }
