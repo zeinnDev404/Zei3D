@@ -3,90 +3,92 @@
 
 **Target:** complete Blender feature parity in Zei3D on Android. No Blender subsystem is intentionally excluded. Mobile adaptation changes interaction and layout, not the feature target.
 
-## 1. Donor source audit
+## 1. Pinned Blender source
 
-Initial donor/reference repository: https://github.com/Wanderson-Magalhaes/blender_for_android
+The donor source is now tracked as a Git submodule:
 
-- Audited branch: main
-- Pinned audit commit: 741f7f79bb3853b348abecc1dde0b0ab15ce0f94
-- Release line: v5.3.1-android
-- License: GPL-3.0-or-later (Blender's overall licensing and individual-file notices must be preserved).
-- Status: unofficial community port / study project; its maintainer states it is not actively maintained.
-- Tested hardware reported by the donor: Samsung Galaxy S24 Ultra (Adreno 750). Compatibility on Zei3D's target phones is not established by that result.
+- Path: `third_party/blender`
+- Repository: https://github.com/Wanderson-Magalhaes/blender_for_android
+- Exact pinned commit: `741f7f79bb3853b348abecc1dde0b0ab15ce0f94`
+- Release line: Blender 5.3.1 Android
+- License: GPL-3.0-or-later; individual file and bundled dependency notices remain applicable.
 
-This pin is an audited source reference, not yet a vendored submodule and not yet linked into Zei3D. Do not copy the donor APK as a substitute for source integration. Before vendoring, review the exact tag/commit, all submodules/LFS requirements, patch provenance, third-party licenses, and whether a better-maintained upstream Android branch has superseded it.
+Initialize the source with `git submodule update --init --recursive third_party/blender`. The Git submodule pointer is the source baseline; Zei3D does not copy the donor's APK or generated binaries into this repository.
 
-## 2. Important architecture finding
+The donor is an unofficial study fork. Its maintainer says it is not actively maintained and warns that its tree contains experiments and does not follow Blender's source structure everywhere. The guide documents a full Android ARM64 build and an APK with Blender's native library, runtime payload, scripts and datafiles, but reports device validation primarily on a Galaxy S24 Ultra. Compatibility on the Zei3D target phone is unknown and must be tested directly.
 
-The donor is not a small Android library that can simply be added as a Gradle dependency. Its documented build produces Blender's native ARM64 shared library and packages a native Android activity plus a large runtime payload. The current Zei3D app is a Kotlin/Compose Activity with a separate minimal C++ library. These lifecycles and rendering surfaces must be reconciled deliberately.
+## 2. Architecture boundary
 
-Do not attempt to link the existing cube-only libzei3d.so as if it were Blender. Do not replace the Zei3D UI with a downloaded APK. The intended result is one Zei3D application, with Blender's real runtime and data/operators underneath, and Zei3D's touch-first shell controlling it. The exact embedding boundary (native surface hosted by Compose, coordinated Android activities, or a refactored Blender host activity) must be proven with a minimal runtime spike before large UI work begins.
+The donor is not a small Android library or a normal Gradle dependency. Its build produces Blender's native ARM64 shared library, native Android activity, Vulkan/GHOST platform backend, Python runtime, scripts, datafiles, and a large set of dependent shared libraries. Its activity is based on Android NativeActivity and owns Blender's native event/render loop.
 
-## 3. Donor build constraints discovered
+Zei3D currently has a Kotlin/Compose Activity and a separate minimal C++ library. A real integration must reconcile the NativeActivity lifecycle, Vulkan surface, touch/key input, soft keyboard, orientation/resize, file intents, pause/resume, and memory pressure. The intended result is one Zei3D app identity with the real Blender runtime underneath and a touch-first Zei3D control surface. The hosting boundary must be proven with a runtime spike before broad UI work.
 
-The donor's own guide describes a substantial cross-compilation pipeline:
+Do not present the donor APK as an integrated Zei3D engine. Do not treat the current cube-only `libzei3d.so` as Blender. Do not mark controls as functional until they invoke real Blender operations and pass tests.
 
-- ARM64 Android target, Vulkan graphics, Android 12+ (API 31+) for the donor build.
-- JDK 17 and Android SDK/NDK; its pinned NDK and SDK configuration must be read from its source rather than assumed to match Zei3D's current NDK.
-- GCC 14+ or Clang 17+ for Blender host code generators.
-- CMake 3.26+ in its documented full build; Zei3D's current shell uses CMake 3.22.1, so toolchains must be isolated or deliberately upgraded after compatibility testing.
-- Python 3.13 host tooling and a large cross-compiled dependency set.
-- The guide estimates roughly 60 GB of disk for build products and dependency prefixes; a full dependency build takes hours.
-- The full feature profile includes major libraries/features such as Cycles, USD, MaterialX, OpenVDB, Alembic, LLVM, FFmpeg and other IO/render dependencies. Exact toggles must be audited against the pinned source.
+## 3. Build constraints and incompatibilities
 
-These requirements exceed the current lightweight Zei3D GitHub Actions job. The Android shell build must remain fast and green while a separate, appropriately provisioned Blender build pipeline is established. Never silently downgrade to a reduced feature profile and call it full parity.
+The donor's current build guide records:
 
-## 4. Staged implementation
+- ARM64 Android target, Vulkan, minimum Android API 31 in the packaging project.
+- JDK 17, Android SDK/NDK (donor guide pins NDK 28.2.13676358 and Android platform/build tools 35).
+- GCC 14+ or Clang 17+ for host-side Blender code generators.
+- CMake 3.26+ in the donor's documented build; Zei3D's shell currently uses CMake 3.22.1. Keep toolchains isolated or deliberately upgrade after testing.
+- Python 3.13 host tooling and a substantial cross-compiled dependency set.
+- The donor guide estimates about 60 GB for build products and dependency prefixes; its full profile build takes hours. A later guide describes even higher measured disk use for its own full environment. Do not assume a standard GitHub-hosted runner has sufficient disk/RAM.
+- Full profile includes Cycles/Embree, FFmpeg, USD, OpenVDB, Alembic, MaterialX, OpenSubdiv, Python/NumPy, TBB, OIIO/OCIO and other dependencies. The exact feature toggles and packaged runtime must be checked at the pinned commit.
 
-### Stage A — source and build foundation
+The donor's APK packaging step copies Blender scripts, datafiles and the essentials asset library; omitting these can make features appear compiled but fail to register or have no bundled assets. Runtime packaging must be validated, not inferred from linker success.
 
-- [x] Inspect Zei3D branch and current Android/native build boundary.
-- [x] Identify and pin an Android ARM64/Vulkan Blender donor revision for audit.
-- [x] Record donor status, license, toolchain, disk, and hardware-validation risks.
-- [ ] Audit all source submodules, Git LFS assets, patches, and third-party licenses.
-- [ ] Select the long-term Blender base (official upstream Android branch if mature enough, otherwise a maintained compatible fork).
-- [ ] Add source acquisition as a reproducible pinned dependency; do not commit generated binaries/APKs as source.
+## 4. Implementation stages
 
-### Stage B — native Blender runtime proof
+### Stage A — source foundation
 
-- [ ] Build the unmodified donor runtime from source for ARM64.
-- [ ] Produce a reproducible native library and runtime payload.
-- [ ] Verify Vulkan initialization and startup on a reference Android device.
-- [ ] Verify startup and basic viewport on the actual target device/GPU; record logs and crash traces.
-- [ ] Prove Zei3D can host/control the runtime without losing its app identity, project handling, or touch shell.
+- [x] Inspect Zei3D's Android/native build boundary.
+- [x] Audit donor README, Android build guide, packaging manifest, package script and feature profiles.
+- [x] Pin the donor source as a Git submodule at an exact commit.
+- [ ] Audit every nested source submodule, LFS object, patch and third-party license before distributing builds.
+- [ ] Decide whether to retain this donor or migrate to a better-maintained upstream Android port.
 
-### Stage C — Zei3D runtime integration
+### Stage B — real runtime proof
 
-- [ ] Integrate Blender lifecycle, native surface, input, resize/orientation, lifecycle pause/resume, and memory-pressure handling.
-- [ ] Preserve Zei3D application ID, launcher identity, themes, and project entry points.
-- [ ] Bridge Blender's scene/data API, operators, undo/redo, and file APIs through a versioned JNI/native interface.
-- [ ] Support native .blend load/save and recovery without inventing a lossy replacement format.
+- [ ] Provision a builder with sufficient storage/RAM and reproducible toolchain versions.
+- [ ] Build the unmodified donor runtime and full runtime payload for ARM64.
+- [ ] Verify Blender startup, Python initialization, Vulkan viewport, input, file browser and .blend load/save on a reference Android device.
+- [ ] Repeat tests on the actual Zei3D target phone/GPU; capture startup logs, rendering results and crash traces.
+- [ ] Prove Zei3D can host/control the runtime while preserving app identity and touch UI.
 
-### Stage D — complete feature surface
+### Stage C — Zei3D runtime bridge
 
-All of these remain required: all workspaces/editors; object types and modes; mesh/curve/text/Grease Pencil editing; all modeling operators; modifiers; Geometry Nodes; sculpt/painting; UV; materials/shaders/textures; cameras/lights/world; Eevee/Cycles and render settings; animation/timeline/dope sheet/graph editor/drivers/NLA; armatures/rigging/constraints/shape keys; physics/particles/simulations; compositing; Video Sequence Editor/audio; motion tracking/masking; Python Console/API/Text Editor; extensions/add-ons; Asset Browser; preferences/themes/workspaces; import/export formats; and all other Blender functionality in the pinned Blender base.
+- [ ] Integrate lifecycle, native surface, input, keyboard, resize/orientation, pause/resume and low-memory handling.
+- [ ] Preserve Zei3D application ID, launcher identity, themes and project entry points.
+- [ ] Add a versioned JNI/native bridge for Blender scene data, operators, undo/redo and file APIs.
+- [ ] Support native .blend load/save/recovery without a lossy replacement format.
 
-No feature may be marked complete based only on a visible button. Each item needs an operation-level test and, where appropriate, a saved/reopened project test.
+### Stage D — complete Blender feature surface
+
+All remain required: every workspace/editor; all object types and modes; mesh/curve/text/Grease Pencil; all modeling operators; modifiers; Geometry Nodes; sculpting and painting; UV; materials/shaders/textures; cameras/lights/world; Eevee/Cycles and render settings; animation/timeline/dope sheet/graph editor/drivers/NLA; armatures/rigging/constraints/shape keys; physics/particles/simulations; compositing; Video Sequence Editor/audio; motion tracking/masking; Python Console/API/Text Editor; extensions/add-ons; Asset Browser; preferences/themes; import/export formats; and all other features in the pinned Blender base.
+
+No feature is complete merely because a button or panel is visible. Each needs operation-level tests and, where appropriate, a save/close/reopen project test.
 
 ### Stage E — mobile interaction and quality
 
 - [ ] One-finger orbit, two-finger pan/zoom, and gesture arbitration with gizmos.
-- [ ] Touch-sized tool variants, searchable operators, context-sensitive panels, resizable editors, portrait/landscape layouts, and mobile keyboard/shortcuts.
-- [ ] Autosave/recovery, background/resume, low-memory handling, GPU/driver compatibility checks, and performance profiles.
-- [ ] Automated regression plus real-device tests for every subsystem before claiming full support.
+- [ ] Touch-sized controls, searchable operators, context-sensitive panels, resizable editors, portrait/landscape layouts, mobile keyboard and shortcuts.
+- [ ] Autosave/recovery, background/resume, low-memory handling, GPU/driver compatibility and performance profiles.
+- [ ] Automated regression and real-device testing for every subsystem.
 
 ## 5. Acceptance rules
 
-1. Blender feature scope is not reduced to fit the current engine.
-2. Real Blender implementations are preferred over UI-only re-creations.
-3. A control is not functional until it invokes the real operation and its result is verified.
-4. Project files must survive save, close, reopen, and round-trip tests where supported by Blender.
-5. Unsupported hardware/driver combinations must be reported accurately; no blanket Android compatibility claims.
-6. Full parity is a target until the entire feature inventory passes its tests.
-7. Preserve GPL notices, source availability, and corresponding-source obligations for distributed binaries, along with notices/licenses for all bundled dependencies.
-8. Keep work on feature/blender-core-integration; do not modify main without explicit permission.
+1. Blender feature scope is not reduced to fit the current custom engine.
+2. Reuse Blender's real implementations instead of building UI-only imitations.
+3. A feature counts only when the real operation executes and its result is verified.
+4. Native .blend projects must survive save, close, reopen and round-trip tests.
+5. Unsupported hardware/driver combinations must be reported accurately.
+6. Full parity remains a target until the complete feature inventory passes.
+7. Preserve GPL notices, corresponding source and all third-party license obligations for distributed binaries.
+8. Keep work on `feature/blender-core-integration`; do not modify `main` without explicit permission.
 9. Increment Zei3D versionName and versionCode for every release/build milestone.
 
-## 6. Current milestone status
+## 6. Current status
 
-This commit is Stage A documentation/source audit only. It does not yet contain Blender source, a Blender native library, a Blender viewport, or a Blender-powered Zei3D APK. The next implementation step is a source/dependency audit and a minimal native-runtime build spike, not more placeholder UI.
+This update pins the Blender Android source as a Git submodule and records the donor's actual build/packaging architecture. It does **not** yet compile Blender, link `libblender.so`, launch Blender's viewport inside Zei3D, or add Blender features to the APK. The next milestone is a reproducible ARM64 runtime build and device startup test, followed by the Zei3D hosting spike.
