@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.consume
 import java.io.BufferedReader
 import java.io.File
 
@@ -171,6 +175,23 @@ class MainActivity:ComponentActivity(){
     }
 }
 
+@Composable private fun DragSplitter(vertical:Boolean,onDelta:(Float)->Unit){
+    Box(
+        Modifier
+            .then(if(vertical) Modifier.width(8.dp).fillMaxHeight() else Modifier.fillMaxWidth().height(8.dp))
+            .background(Color(0xFF202020))
+            .pointerInput(vertical){
+                detectDragGestures { change, amount ->
+                    change.consume()
+                    onDelta(if(vertical) amount.x else amount.y)
+                }
+            },
+        contentAlignment=Alignment.Center
+    ){
+        Box(if(vertical) Modifier.width(2.dp).fillMaxHeight(.72f) else Modifier.height(2.dp).fillMaxWidth(.72f).align(Alignment.Center), Modifier.background(Color(0xFF777777),RoundedCornerShape(2.dp)))
+    }
+}
+
 @Composable private fun EditorScreen(dark:Boolean,accent:Color,accentName:String,onAccentChange:(String)->Unit,initialProject:String?,toggleTheme:()->Unit,onBack:()->Unit){
     val BlenderOrange=accent
     val context=LocalContext.current
@@ -183,6 +204,12 @@ class MainActivity:ComponentActivity(){
     var propertyTab by remember { mutableStateOf("Object") }
     var showOutliner by remember { mutableStateOf(true) }
     var showProperties by remember { mutableStateOf(true) }
+    val configuration=LocalConfiguration.current
+    val screenWidthDp=configuration.screenWidthDp.toFloat()
+    val screenHeightDp=configuration.screenHeightDp.toFloat()
+    var rightPanelWidthDp by remember { mutableFloatStateOf((screenWidthDp*.34f).coerceIn(145f,260f)) }
+    var outlinerShare by remember { mutableFloatStateOf(.30f) }
+    var timelineHeightDp by remember { mutableFloatStateOf(38f) }
     var viewport by remember { mutableStateOf<ZeiViewport?>(null) }
     var panMode by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Ready") }
@@ -549,7 +576,8 @@ class MainActivity:ComponentActivity(){
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().height(38.dp).background(Color(0xFF303030)).border(1.dp,Color(0xFF1B1B1B)).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
+                DragSplitter(vertical=false){delta->timelineHeightDp=(timelineHeightDp-delta).coerceIn(30f,(screenHeightDp*.45f).coerceAtMost(240f))}
+                Row(Modifier.fillMaxWidth().height(timelineHeightDp.dp).background(Color(0xFF303030)).border(1.dp,Color(0xFF1B1B1B)).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
                     Text("◉",color=fg,fontSize=15.sp,modifier=Modifier.padding(end=5.dp))
                     Text("View",color=fg,fontSize=9.sp,modifier=Modifier.clickable{status="Timeline View menu"}.padding(horizontal=6.dp,vertical=5.dp))
                     Text("Marker",color=fg,fontSize=9.sp,modifier=Modifier.clickable{status="Timeline Marker menu"}.padding(horizontal=6.dp,vertical=5.dp))
@@ -575,9 +603,10 @@ class MainActivity:ComponentActivity(){
                 }
             }
             if(showOutliner||showProperties){
-                Column(Modifier.fillMaxWidth(.245f).fillMaxHeight().padding(start=1.dp)){
+                DragSplitter(vertical=true){delta->rightPanelWidthDp=(rightPanelWidthDp-delta).coerceIn(130f,(screenWidthDp*.60f).coerceAtLeast(150f))}
+                Column(Modifier.width(rightPanelWidthDp.dp).fillMaxHeight().padding(start=1.dp)){
                     if(showOutliner){
-                    Column(Modifier.weight(if(showProperties) .30f else 1f).fillMaxWidth().zeiPanel()){
+                    Column(Modifier.weight(if(showProperties) outlinerShare else 1f).fillMaxWidth().zeiPanel()){
                         var outlinerQuery by remember { mutableStateOf("") }
                         Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
                             ZeiIcon("bl-outliner",tint=fg,size=17.dp)
@@ -620,9 +649,9 @@ class MainActivity:ComponentActivity(){
                         }
                     }
                     }
-                    if(showOutliner&&showProperties) Spacer(Modifier.height(2.dp))
+                    if(showOutliner&&showProperties) DragSplitter(vertical=false){delta->outlinerShare=(outlinerShare+delta/(screenHeightDp*.65f).coerceAtLeast(1f)).coerceIn(.18f,.78f)}
                     if(showProperties){
-                    Column(Modifier.weight(if(showOutliner) .70f else 1f).fillMaxWidth().zeiPanel()){
+                    Column(Modifier.weight(if(showOutliner) (1f-outlinerShare) else 1f).fillMaxWidth().zeiPanel()){
                         var propertiesQuery by remember { mutableStateOf("") }
                         Row(Modifier.fillMaxWidth().height(34.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){
                             ZeiIcon("bl-properties",tint=fg,size=17.dp)
