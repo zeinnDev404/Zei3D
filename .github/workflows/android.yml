@@ -64,7 +64,25 @@ jobs:
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
 
       - name: Render-test all Blender SVG assets without an emulator
-        run: gradle :app:testDebugUnitTest
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Maven Central can temporarily rate-limit Robolectric transitive
+          # artifacts (HTTP 429). Retry the complete test task with backoff;
+          # never skip the tests or turn dependency failures into success.
+          for attempt in 1 2 3 4; do
+            echo "SVG render test attempt ${attempt}/4"
+            if gradle --no-daemon :app:testDebugUnitTest; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 4 ]; then
+              echo "SVG render tests failed after 4 attempts." >&2
+              exit 1
+            fi
+            delay=$((attempt * 20))
+            echo "Gradle test failed; retrying in ${delay}s (transient repository throttling may clear)."
+            sleep "$delay"
+          done
 
       - name: Build APK
         run: |
