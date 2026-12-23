@@ -22,14 +22,14 @@ import com.caverock.androidsvg.SVG
 private val blenderIconAliases = mapOf(
     // Existing Blender-style modeling tools used by the 0.3.0 editor.
     "bl-select" to "select_set",
-    "bl-object_data" to "outliner_ob_mesh",
-    "bl-con_pivot" to "pivot_cursor",
+    "bl-object_data" to "object_data",
+    "bl-con_pivot" to "con_pivot",
     "bl-keyframe" to "keyframe",
-    "bl-pinned" to "pin",
+    "bl-pinned" to "pinned",
     "bl-snap_on" to "snap_on",
     "bl-cursor" to "cursor",
     "bl-move" to "mouse_move",
-    "bl-rotate" to "con_transform",
+    "bl-rotate" to "gesture_rotate",
     "bl-transform" to "con_transform",
     "bl-shear" to "con_transform",
     "bl-scale" to "transform_origins",
@@ -38,21 +38,21 @@ private val blenderIconAliases = mapOf(
     "bl-cube" to "mesh_cube",
     "bl-extrude" to "mesh_cube",
     "bl-add" to "add",
-    "bl-inset" to "face_select",
-    "bl-rip" to "face_select",
+    "bl-inset" to "facesel",
+    "bl-rip" to "facesel",
     "bl-bevel" to "mod_bevel",
     "bl-loopcut" to "loop_back",
     "bl-polybuild" to "gp_select_points",
     "bl-spin" to "pivot_cursor",
     "bl-smooth" to "mod_smooth",
     "bl-randomize" to "group_vertex",
-    "bl-edgeslide" to "edge_select",
-    "bl-vertexslide" to "vertex_select",
+    "bl-edgeslide" to "edgesel",
+    "bl-vertexslide" to "vertexsel",
     "bl-shrink" to "normals_face",
     "bl-pushpull" to "bordermove",
     "bl-sphere" to "sphere",
     "bl-duplicate" to "duplicate",
-    "bl-knife" to "edge_select",
+    "bl-knife" to "edgesel",
 
     // Existing Zei3D controls now resolve to Blender's official SVG artwork.
     "plus" to "add",
@@ -64,7 +64,7 @@ private val blenderIconAliases = mapOf(
     "tool-select" to "select_set",
     "tool-cursor" to "cursor",
     "tool-move" to "mouse_move",
-    "tool-rotate" to "con_transform",
+    "tool-rotate" to "gesture_rotate",
     "tool-scale" to "transform_origins",
     "move" to "transform_origins",
     "scale" to "transform_origins",
@@ -141,17 +141,10 @@ fun ZeiIcon(
                 // Strip that non-visual metadata before parsing so AndroidSVG can
                 // consistently render the actual icon paths on Android.
                 // Accept generated and legacy asset directory names.
-                val assetStream = sequenceOf("blender_icons", "blender-icons")
-                    .mapNotNull { directory ->
-                        runCatching { context.assets.open("$directory/$file.svg") }.getOrNull()
-                    }
-                    .firstOrNull()
-                    ?: error("Original Blender SVG not found: $file.svg")
-                val source = assetStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                // Parse the original Blender SVG first. AndroidSVG supports the
-                // SVG namespaces used by Blender; avoid altering valid XML up front.
-                fun rasterize(svgText: String): androidx.compose.ui.graphics.ImageBitmap {
-                    val svg = SVG.getFromString(svgText)
+                val assetPath = "blender_icons/$file.svg"
+                // Parse directly from the packaged original Blender SVG asset.
+                val svgFromAsset = SVG.getFromAsset(context.assets, assetPath)
+                fun rasterize(svg: SVG): androidx.compose.ui.graphics.ImageBitmap {
                     val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
                     val canvas = AndroidCanvas(bitmap)
                     // Render the original Blender SVG directly to the Android canvas.
@@ -164,20 +157,7 @@ fun ZeiIcon(
                     return bitmap.asImageBitmap()
                 }
 
-                runCatching { rasterize(source) }.recoverCatching {
-                    // Retry after removing editor-only metadata for unusual exports.
-                    val cleanSvg = source
-                        .replace(
-                            Regex("<sodipodi:namedview\\b[^>]*>.*?</sodipodi:namedview>", RegexOption.DOT_MATCHES_ALL),
-                            ""
-                        )
-                        .replace(
-                            Regex("<metadata\\b[^>]*>.*?</metadata>", RegexOption.DOT_MATCHES_ALL),
-                            ""
-                        )
-                        .replace(Regex("""\s+(inkscape|sodipodi):[A-Za-z0-9_-]+="[^"]*""""), "")
-                    rasterize(cleanSvg)
-                }.getOrThrow()
+                rasterize(svgFromAsset)
             }.onFailure { error ->
                 Log.e("ZeiIcon", "Failed to render original Blender SVG: $file.svg", error)
             }.getOrNull()
@@ -192,6 +172,8 @@ fun ZeiIcon(
             colorFilter = tint?.takeUnless { it == Color.Unspecified }?.let { ColorFilter.tint(it) }
         )
     } else {
+        // Never disguise a failed Blender SVG as a generic cube.
+        val isBlenderIcon = name.startsWith("bl-") || name.startsWith("blender:")
         val resource = when (name) {
             "tool-select" -> R.drawable.ic_tool_select
             "tool-cursor" -> R.drawable.ic_tool_cursor
@@ -220,13 +202,17 @@ fun ZeiIcon(
             "search" -> R.drawable.ic_search
             "grid" -> R.drawable.ic_grid
             "blueprint" -> R.drawable.ic_blueprint
-            else -> R.drawable.ic_cube
+            else -> if (isBlenderIcon) null else R.drawable.ic_cube
         }
-        Image(
-            painter = painterResource(resource),
-            contentDescription = name,
-            modifier = modifier.size(size),
-            colorFilter = tint?.let { ColorFilter.tint(it) }
-        )
+        if (resource != null) {
+            Image(
+                painter = painterResource(resource),
+                contentDescription = name,
+                modifier = modifier.size(size),
+                colorFilter = tint?.let { ColorFilter.tint(it) }
+            )
+        } else {
+            Log.e("ZeiIcon", "Blender SVG unavailable after load attempt: $name")
+        }
     }
 }
