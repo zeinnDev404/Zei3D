@@ -99,7 +99,7 @@ private val blenderIconAliases = mapOf(
     "bl-material_data" to "material_data",
     "bl-decorate_locked" to "decorate_locked",
     "bl-dot" to "dot",
-    "bl-three_dots" to "three_dots",,
+    "bl-three_dots" to "three_dots",
     "knife" to "knife"
 )
 
