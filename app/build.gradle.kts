@@ -33,8 +33,8 @@ kotlinOptions {
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 27
-        versionName = "0.3.9"
+        versionCode = 28
+        versionName = "0.4.0"
 
         externalNativeBuild {
             cmake {
@@ -71,4 +71,6 @@ dependencies {
 
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }
