@@ -5,6 +5,10 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val blenderRuntimeStage = rootProject.projectDir.resolve("third_party/blender_build_android/android_apk_stage_full")
+val blenderRuntimeAvailable = blenderRuntimeStage.resolve("lib/arm64-v8a/libblender.so").isFile &&
+    blenderRuntimeStage.resolve("assets/blender_runtime.zip").isFile
+
 val syncBlenderIcons by tasks.registering(Exec::class) {
     group = "build setup"
     description = "Download Blender's original SVG UI icon library when needed."
@@ -28,6 +32,8 @@ android {
     namespace = "com.zei3d.app"
     compileSdk = 36
 
+    ndkVersion = "28.2.13676358"
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -42,13 +48,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 39
         versionName = "0.5.1"
+        buildConfigField("boolean", "BLENDER_RUNTIME_AVAILABLE", blenderRuntimeAvailable.toString())
         externalNativeBuild {
             cmake { cppFlags += "-std=c++20" }
         }
     }
 
     buildTypes { release { isMinifyEnabled = false } }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+
+    sourceSets {
+        getByName("main") {
+            java.srcDir("../third_party/blender/build_files/android/apk/app/src/main/java")
+            res.srcDir("../third_party/blender/build_files/android/apk/app/src/main/res")
+            jniLibs.srcDir(blenderRuntimeStage.resolve("lib"))
+            assets.srcDir(blenderRuntimeStage.resolve("assets"))
+        }
+    }
 
     externalNativeBuild {
         cmake {
