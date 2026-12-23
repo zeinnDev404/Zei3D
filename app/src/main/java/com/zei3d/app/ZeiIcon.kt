@@ -17,46 +17,104 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.caverock.androidsvg.SVG
 
+private val blenderIconAliases = mapOf(
+    // Existing Blender-style modeling tools used by the 0.3.0 editor.
+    "bl-select" to "select_set",
+    "bl-cursor" to "cursor",
+    "bl-move" to "mouse_move",
+    "bl-rotate" to "con_transform",
+    "bl-transform" to "con_transform",
+    "bl-shear" to "con_transform",
+    "bl-scale" to "transform_origins",
+    "bl-annotate" to "brush_data",
+    "bl-measure" to "zoom_selected",
+    "bl-cube" to "mesh_cube",
+    "bl-extrude" to "add",
+    "bl-add" to "add",
+    "bl-inset" to "face_select",
+    "bl-rip" to "face_select",
+    "bl-bevel" to "mod_bevel",
+    "bl-loopcut" to "loop_back",
+    "bl-polybuild" to "gp_select_points",
+    "bl-spin" to "pivot_cursor",
+    "bl-smooth" to "mod_smooth",
+    "bl-randomize" to "group_vertex",
+    "bl-edgeslide" to "edge_select",
+    "bl-vertexslide" to "vertex_select",
+    "bl-shrink" to "normals_face",
+    "bl-pushpull" to "bordermove",
+    "bl-sphere" to "sphere",
+    "bl-duplicate" to "duplicate",
+
+    // Existing Zei3D controls now resolve to Blender's official SVG artwork.
+    "plus" to "add",
+    "folder-open" to "file_folder",
+    "sun" to "light",
+    "moon" to "world",
+    "arrow-left" to "back",
+    "cube" to "mesh_cube",
+    "tool-select" to "select_set",
+    "tool-cursor" to "cursor",
+    "tool-move" to "mouse_move",
+    "tool-rotate" to "con_transform",
+    "tool-scale" to "transform_origins",
+    "move" to "transform_origins",
+    "scale" to "transform_origins",
+    "rotate" to "gesture_rotate",
+    "camera" to "camera_data",
+    "lightbulb" to "light",
+    "layers" to "outliner_collection",
+    "settings" to "preferences",
+    "extrude" to "mesh_extrude",
+    "save" to "file_tick",
+    "undo" to "undo",
+    "redo" to "redo",
+    "search" to "viewzoom",
+    "grid" to "grid",
+    "blueprint" to "view3d",
+    "knife" to "knife"
+)
+
+private fun blenderAssetName(name: String): String {
+    val normalized = name.removeSuffix(".svg").replace('-', '_').lowercase()
+    return blenderIconAliases[name.lowercase()]
+        ?: blenderIconAliases[normalized]
+        ?: normalized
+}
+
 @Composable
-fun ZeiIcon(name: String, modifier: Modifier = Modifier, tint: Color? = Color(0xFFD6D6D6), size: Dp = 20.dp) {
+fun ZeiIcon(
+    name: String,
+    modifier: Modifier = Modifier,
+    tint: Color? = Color(0xFFD6D6D6),
+    size: Dp = 20.dp
+) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val svgName = when (name) {
-        "bl-select" -> "select_set"
-        "bl-cursor" -> "cursor"
-        "bl-move" -> "mouse_move"
-        "bl-rotate", "bl-transform", "bl-shear" -> "con_transform"
-        "bl-scale" -> "transform_origins"
-        "bl-annotate" -> "brush_data"
-        "bl-measure" -> "zoom_selected"
-        "bl-cube" -> "mesh_cube"
-        "bl-extrude", "bl-add" -> "add"
-        "bl-inset", "bl-rip" -> "face_select"
-        "bl-bevel" -> "mod_bevel"
-        "bl-loopcut" -> "loop_back"
-        "bl-polybuild" -> "gp_select_points"
-        "bl-spin" -> "pivot_cursor"
-        "bl-smooth" -> "mod_smooth"
-        "bl-randomize" -> "group_vertex"
-        "bl-edgeslide" -> "edge_select"
-        "bl-vertexslide" -> "vertex_select"
-        "bl-shrink" -> "normals_face"
-        "bl-pushpull" -> "bordermove"
-        "bl-sphere" -> "sphere"
-        "bl-duplicate" -> "duplicate"
-        else -> null
-    }
+    val assetName = remember(name) { blenderAssetName(name) }
     val px = with(density) { size.roundToPx().coerceAtLeast(1) }
-    val bitmap = remember(svgName, px) {
-        svgName?.let { file ->
-            runCatching {
-                val picture = SVG.getFromAsset(context.assets, "blender-icons/$file.svg").renderToPicture(px, px)
-                Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).also { AndroidCanvas(it).drawPicture(picture) }.asImageBitmap()
-            }.getOrNull()
-        }
+
+    // Only the requested SVG is rasterized and cached; the full Blender library
+    // is bundled as assets and is not decoded during application startup.
+    val bitmap = remember(assetName, px) {
+        runCatching {
+            val picture = SVG.getFromAsset(
+                context.assets,
+                "blender_icons/$assetName.svg"
+            ).renderToPicture(px, px)
+            Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).also {
+                AndroidCanvas(it).drawPicture(picture)
+            }.asImageBitmap()
+        }.getOrNull()
     }
+
     if (bitmap != null) {
-        Image(bitmap = bitmap, contentDescription = name, modifier = modifier.size(size), colorFilter = tint?.let { ColorFilter.tint(it) })
+        Image(
+            bitmap = bitmap,
+            contentDescription = name,
+            modifier = modifier.size(size),
+            colorFilter = tint?.let { ColorFilter.tint(it) }
+        )
     } else {
         val resource = when (name) {
             "tool-select" -> R.drawable.ic_tool_select
@@ -88,6 +146,11 @@ fun ZeiIcon(name: String, modifier: Modifier = Modifier, tint: Color? = Color(0x
             "blueprint" -> R.drawable.ic_blueprint
             else -> R.drawable.ic_cube
         }
-        Image(painter = painterResource(resource), contentDescription = name, modifier = modifier.size(size), colorFilter = tint?.let { ColorFilter.tint(it) })
+        Image(
+            painter = painterResource(resource),
+            contentDescription = name,
+            modifier = modifier.size(size),
+            colorFilter = tint?.let { ColorFilter.tint(it) }
+        )
     }
 }
