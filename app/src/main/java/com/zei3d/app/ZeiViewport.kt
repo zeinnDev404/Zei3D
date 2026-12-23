@@ -11,7 +11,14 @@ import kotlin.math.*
 
 class ZeiViewport(context: Context) : GLSurfaceView(context) {
     private val sceneRenderer = SceneRenderer()
-    private var lastX=0f; private var lastY=0f; private var downX=0f; private var downY=0f; private var lastDistance=0f; private var lastFocusX=0f; private var lastFocusY=0f; private var panMode=false
+    private var lastX=0f
+    private var lastY=0f
+    private var downX=Float.NaN
+    private var downY=Float.NaN
+    private var lastDistance=0f
+    private var panMode=false
+    private var gestureMoved=false
+    private var usedMultiTouch=false
     private var onSelect: ((String?) -> Unit)? = null
     private var onTransform: ((String, String, Float, Float) -> Unit)? = null
     fun setInteractionCallbacks(select: (String?) -> Unit, transform: (String, String, Float, Float) -> Unit, meshSelection: ((EditableMesh) -> Unit)? = null) { onSelect=select; onTransform=transform; sceneRenderer.setInteractionCallbacks(select,transform,meshSelection) }
@@ -20,31 +27,80 @@ class ZeiViewport(context: Context) : GLSurfaceView(context) {
         setRenderer(sceneRenderer)
         renderMode=RENDERMODE_CONTINUOUSLY
         setOnTouchListener { _, e ->
-            when(e.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { lastX=e.x; lastY=e.y; downX=e.x; downY=e.y; sceneRenderer.beginGizmoDrag(e.x,e.y,width.toFloat(),height.toFloat()); true }
-                MotionEvent.ACTION_POINTER_DOWN -> { lastDistance=spacing(e); val focus=focus(e); lastFocusX=focus.first; lastFocusY=focus.second; downX=Float.NaN; true }
+            when (e.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    lastX = e.x
+                    lastY = e.y
+                    downX = e.x
+                    downY = e.y
+                    gestureMoved = false
+                    usedMultiTouch = false
+                    lastDistance = 0f
+                    sceneRenderer.beginGizmoDrag(e.x, e.y, width.toFloat(), height.toFloat())
+                    true
+                }
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    usedMultiTouch = true
+                    downX = Float.NaN
+                    downY = Float.NaN
+                    lastDistance = spacing(e)
+                    true
+                }
                 MotionEvent.ACTION_MOVE -> {
-                    if(e.pointerCount>=2) {
-                        val d=spacing(e)
-                        val focus=focus(e)
-                        if(lastDistance>0f && d>0f) sceneRenderer.zoomBy((lastDistance-d)*0.012f)
-                        sceneRenderer.panBy(focus.first-lastFocusX,focus.second-lastFocusY,height.toFloat())
-                        lastDistance=d
-                        lastFocusX=focus.first
-                        lastFocusY=focus.second
-                    } else {
-                        val dx=e.x-lastX; val dy=e.y-lastY
-                        if(panMode) sceneRenderer.panBy(dx,dy,height.toFloat())
-                        else if(sceneRenderer.isTransformTool()) sceneRenderer.dragTransform(dx,dy)
-                        else sceneRenderer.orbitBy(dx*0.45f,dy*0.45f)
+                    if (e.pointerCount >= 2) {
+                        // Blender-style mobile navigation: a two-finger pinch controls
+                        // zoom only. Finger-centroid movement must not pan the view.
+                        val currentDistance = spacing(e)
+                        if (lastDistance > 0f && currentDistance > 0f) {
+                            sceneRenderer.zoomByFactor(currentDistance / lastDistance)
+                        }
+                        lastDistance = currentDistance
+                    } else if (e.pointerCount == 1) {
+                        val dx = e.x - lastX
+                        val dy = e.y - lastY
+                        if (hypot(e.x - downX, e.y - downY) > 8f || usedMultiTouch) {
+                            gestureMoved = true
+                        }
+                        if (panMode) {
+                            sceneRenderer.panBy(dx, dy, height.toFloat())
+                        } else if (sceneRenderer.isTransformTool()) {
+                            sceneRenderer.dragTransform(dx, dy)
+                        } else {
+                            // One-finger drag always orbits the viewport by default.
+                            sceneRenderer.orbitBy(dx * 0.45f, dy * 0.45f)
+                        }
                     }
-                    lastX=e.x; lastY=e.y; true
+                    lastX = e.x
+                    lastY = e.y
+                    true
+                }
+                MotionEvent.ACTION_POINTER_UP -> {
+                    lastDistance = 0f
+                    // Re-anchor the remaining finger to avoid a sudden camera jump.
+                    val remainingIndex = if (e.actionIndex == 0) 1 else 0
+                    if (remainingIndex < e.pointerCount) {
+                        lastX = e.getX(remainingIndex)
+                        lastY = e.getY(remainingIndex)
+                    }
+                    true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if(e.pointerCount==1 && downX.isFinite() && hypot(e.x-downX,e.y-downY)<10f) sceneRenderer.pick(e.x,e.y,width.toFloat(),height.toFloat())
-                    lastDistance=0f; true
+                    if (!usedMultiTouch && !gestureMoved && downX.isFinite() &&
+                        hypot(e.x - downX, e.y - downY) < 10f
+                    ) {
+                        sceneRenderer.pick(e.x, e.y, width.toFloat(), height.toFloat())
+                    }
+                    lastDistance = 0f
+                    downX = Float.NaN
+                    downY = Float.NaN
+                    true
                 }
-                MotionEvent.ACTION_POINTER_UP -> { lastDistance=0f; val remaining=if(e.actionIndex==0) 1 else 0; if(remaining<e.pointerCount){lastX=e.getX(remaining);lastY=e.getY(remaining)}; true }
+                MotionEvent.ACTION_CANCEL -> {
+                    lastDistance = 0f
+                    downX = Float.NaN
+                    downY = Float.NaN
+                    true
+                }
                 else -> true
             }
         }
@@ -388,5 +444,9 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     fun orbitBy(dx:Float,dy:Float){yaw=(yaw+dx)%360f;pitch=(pitch+dy).coerceIn(-85f,85f)}
     fun panBy(dx:Float,dy:Float,height:Float){val scale=distance/max(1f,height)*1.7f;val yr=Math.toRadians(yaw.toDouble());targetX+=((-cos(yr)*dx+sin(yr)*dy)*scale).toFloat();targetZ+=((-sin(yr)*dx-cos(yr)*dy)*scale).toFloat();targetY+=(dy*scale*.55f)}
     fun toggleGrid(){showGrid=!showGrid}
+    fun zoomByFactor(factor: Float) {
+        if (!factor.isFinite() || factor <= 0f) return
+        distance = (distance / factor.coerceIn(0.5f, 2f)).coerceIn(2f, 120f)
+    }
     fun zoomBy(v:Float){distance=(distance+v).coerceIn(2f,120f)}
 }
