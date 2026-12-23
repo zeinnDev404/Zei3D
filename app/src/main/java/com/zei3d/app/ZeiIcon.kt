@@ -130,7 +130,7 @@ fun ZeiIcon(
     val bitmap = remember(assetName, px) {
         assetName?.let { file ->
             runCatching {
-                val picture = SVG.getFromAsset(context.assets, "blender-icons/$file.svg").renderToPicture(px, px)
+                val picture = SVG.getFromAsset(context.assets, "blender_icons/$file.svg").renderToPicture(px, px)
                 Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).also {
                     AndroidCanvas(it).drawPicture(picture)
                 }.asImageBitmap()
