@@ -15,6 +15,8 @@ echo "Requires JDK 17, Android SDK/NDK 28.2.13676358, CMake >= 3.26,"
 echo "Ninja, Meson, Python 3.13, GCC >= 14 or Clang >= 17, and substantial"
 echo "disk/RAM (the pinned donor guide estimates roughly 60 GB)."
 cd "$BLENDER_DIR"
+# Build the donor's complete third-party stack before Blender itself.
+python3 build_files/android/deps/build.sh all
 python3 build_files/android/build.py full
 
 for required in "$STAGE_DIR/lib/arm64-v8a/libblender.so" "$STAGE_DIR/assets/blender_runtime.zip"; do

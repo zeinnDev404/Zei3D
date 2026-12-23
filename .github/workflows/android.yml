@@ -31,7 +31,7 @@ jobs:
       - name: Install Android components
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.2.12479018" "ndk;28.2.13676358" "cmake;3.27.7"
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.2.12479018" "ndk;28.2.13676358"
 
       - name: Sync Blender SVG icon library
         run: python3 tools/sync_blender_icons.py
