@@ -188,7 +188,7 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         if(bestD<max(48f,min(w,h)*.18f))selectCallback?.invoke(best) else selectCallback?.invoke(null)
     }
     override fun onSurfaceCreated(gl:javax.microedition.khronos.opengles.GL10?,config:javax.microedition.khronos.egl.EGLConfig?) {
-        GLES20.glClearColor(if(lightTheme).82f else .157f,if(lightTheme).82f else .157f,if(lightTheme).82f else .157f,1f); GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glEnable(GLES20.GL_CULL_FACE)
+        GLES20.glClearColor(if(lightTheme).82f else .247f,if(lightTheme).82f else .247f,if(lightTheme).82f else .247f,1f); GLES20.glEnable(GLES20.GL_DEPTH_TEST); GLES20.glEnable(GLES20.GL_CULL_FACE)
         val vs=compile(GLES20.GL_VERTEX_SHADER,"attribute vec3 aPosition; uniform mat4 uMvp; void main(){gl_Position=uMvp*vec4(aPosition,1.0); gl_PointSize=8.0;}")
         val fs=compile(GLES20.GL_FRAGMENT_SHADER,"precision mediump float; uniform vec4 uColor; void main(){gl_FragColor=uColor;}")
         program=GLES20.glCreateProgram(); GLES20.glAttachShader(program,vs); GLES20.glAttachShader(program,fs); GLES20.glLinkProgram(program)
@@ -200,7 +200,7 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     private fun compile(type:Int,src:String):Int { val s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,src);GLES20.glCompileShader(s);return s }
     override fun onSurfaceChanged(gl:javax.microedition.khronos.opengles.GL10?,w:Int,h:Int){GLES20.glViewport(0,0,max(1,w),max(1,h));Matrix.perspectiveM(projection,0,45f,max(1,w).toFloat()/max(1,h),.1f,300f)}
     override fun onDrawFrame(gl:javax.microedition.khronos.opengles.GL10?) {
-        GLES20.glClearColor(if(lightTheme).82f else .157f,if(lightTheme).82f else .157f,if(lightTheme).82f else .157f,1f)
+        GLES20.glClearColor(if(lightTheme).82f else .247f,if(lightTheme).82f else .247f,if(lightTheme).82f else .247f,1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         Matrix.setLookAtM(view,0,targetX+(distance*cos(Math.toRadians(yaw.toDouble()))*cos(Math.toRadians(pitch.toDouble()))).toFloat(),targetY+(distance*sin(Math.toRadians(pitch.toDouble()))).toFloat(),targetZ+(distance*sin(Math.toRadians(yaw.toDouble()))*cos(Math.toRadians(pitch.toDouble()))).toFloat(),targetX,targetY,targetZ,0f,1f,0f)
         Matrix.multiplyMM(vp,0,projection,0,view,0); GLES20.glUseProgram(program); GLES20.glEnableVertexAttribArray(pos)
