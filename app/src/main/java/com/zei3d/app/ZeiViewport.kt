@@ -72,6 +72,7 @@ private class SceneRenderer:GLSurfaceView.Renderer {
     @Volatile private var editableMesh:EditableMesh?=null
     @Volatile private var meshElementMode=MeshElementMode.VERTEX
     private var grid=FloatArray(0)
+    private var majorGrid=FloatArray(0)
     @Volatile private var selectCallback: ((String?) -> Unit)? = null
     @Volatile private var transformCallback: ((String, String, Float, Float) -> Unit)? = null
     @Volatile private var gizmoAxis: String? = null
@@ -193,27 +194,57 @@ private class SceneRenderer:GLSurfaceView.Renderer {
         val fs=compile(GLES20.GL_FRAGMENT_SHADER,"precision mediump float; uniform vec4 uColor; void main(){gl_FragColor=uColor;}")
         program=GLES20.glCreateProgram(); GLES20.glAttachShader(program,vs); GLES20.glAttachShader(program,fs); GLES20.glLinkProgram(program)
         pos=GLES20.glGetAttribLocation(program,"aPosition"); color=GLES20.glGetUniformLocation(program,"uColor"); mvpLoc=GLES20.glGetUniformLocation(program,"uMvp")
-        val lines=ArrayList<Float>()
-        for(i in -20..20){lines.addAll(listOf(-20f,0f,i.toFloat(),20f,0f,i.toFloat()));lines.addAll(listOf(i.toFloat(),0f,-20f,i.toFloat(),0f,20f))}
-        grid=lines.toFloatArray()
+        val minor=ArrayList<Float>()
+        val major=ArrayList<Float>()
+        for(i in -20..20){
+            val target=if(i%5==0) major else minor
+            target.addAll(listOf(-20f,0f,i.toFloat(),20f,0f,i.toFloat()))
+            target.addAll(listOf(i.toFloat(),0f,-20f,i.toFloat(),0f,20f))
+        }
+        grid=minor.toFloatArray()
+        majorGrid=major.toFloatArray()
     }
     private fun compile(type:Int,src:String):Int { val s=GLES20.glCreateShader(type);GLES20.glShaderSource(s,src);GLES20.glCompileShader(s);return s }
     override fun onSurfaceChanged(gl:javax.microedition.khronos.opengles.GL10?,w:Int,h:Int){GLES20.glViewport(0,0,max(1,w),max(1,h));Matrix.perspectiveM(projection,0,45f,max(1,w).toFloat()/max(1,h),.1f,300f)}
     override fun onDrawFrame(gl:javax.microedition.khronos.opengles.GL10?) {
-        GLES20.glClearColor(if(lightTheme).82f else .247f,if(lightTheme).82f else .247f,if(lightTheme).82f else .247f,1f)
+        // Blender-like neutral viewport background; panel chrome is drawn by Compose.
+        GLES20.glClearColor(if(lightTheme).82f else .157f,if(lightTheme).82f else .157f,if(lightTheme).82f else .157f,1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         Matrix.setLookAtM(view,0,targetX+(distance*cos(Math.toRadians(yaw.toDouble()))*cos(Math.toRadians(pitch.toDouble()))).toFloat(),targetY+(distance*sin(Math.toRadians(pitch.toDouble()))).toFloat(),targetZ+(distance*sin(Math.toRadians(yaw.toDouble()))*cos(Math.toRadians(pitch.toDouble()))).toFloat(),targetX,targetY,targetZ,0f,1f,0f)
         Matrix.multiplyMM(vp,0,projection,0,view,0); GLES20.glUseProgram(program); GLES20.glEnableVertexAttribArray(pos)
         Matrix.setIdentityM(model,0); GLES20.glUniformMatrix4fv(mvpLoc,1,false,vp,0)
         if(showGrid){
-            drawLines(grid,if(lightTheme).62f else .30f,if(lightTheme).62f else .30f,if(lightTheme).62f else .30f,1f)
+            drawLines(grid,if(lightTheme).48f else .235f,if(lightTheme).48f else .235f,if(lightTheme).48f else .235f,1f)
+            drawLines(majorGrid,if(lightTheme).58f else .29f,if(lightTheme).58f else .29f,if(lightTheme).58f else .29f,1f)
+            // Blender world axes: X red, Y green, Z blue.
             drawLines(floatArrayOf(-20f,0f,0f,20f,0f,0f),.78f,.22f,.22f,1f)
             drawLines(floatArrayOf(0f,0f,-20f,0f,0f,20f),.30f,.58f,.22f,1f)
             drawLines(floatArrayOf(0f,-20f,0f,0f,20f,0f),.20f,.42f,.95f,1f)
         }
         for(o in objects) if(o.visible) { drawObject(o,o.id==activeId); if(o.id==activeId) editableMesh?.let { drawEditableMesh(o,it) } }
+        draw3DCursor()
         objects.firstOrNull{it.id==activeId && it.visible}?.let { if(activeTool in listOf("Move","Rotate","Scale")) drawGizmo(it) }
         GLES20.glDisableVertexAttribArray(pos)
+    }
+    private fun draw3DCursor() {
+        // Compact red/white 3D cursor at the world origin.
+        GLES20.glDisable(GLES20.GL_DEPTH_TEST)
+        Matrix.setIdentityM(model,0)
+        GLES20.glUniformMatrix4fv(mvpLoc,1,false,vp,0)
+        val radius=.19f
+        for(i in 0 until 32) {
+            val a=i/32f*2f*PI
+            val b=(i+1)/32f*2f*PI
+            val segment=floatArrayOf(
+                (cos(a)*radius).toFloat(),.012f,(sin(a)*radius).toFloat(),
+                (cos(b)*radius).toFloat(),.012f,(sin(b)*radius).toFloat()
+            )
+            if(i%2==0) drawLines(segment,1f,.20f,.16f,1f)
+            else drawLines(segment,.94f,.94f,.94f,1f)
+        }
+        drawLines(floatArrayOf(-.30f,.012f,0f,-.08f,.012f,0f,.08f,.012f,0f,.30f,.012f,0f),.94f,.94f,.94f,1f)
+        drawLines(floatArrayOf(0f,.012f,-.30f,0f,.012f,-.08f,0f,.012f,.08f,0f,.012f,.30f),.94f,.94f,.94f,1f)
+        GLES20.glEnable(GLES20.GL_DEPTH_TEST)
     }
     private fun buffer(a:FloatArray)=ByteBuffer.allocateDirect(a.size*4).order(ByteOrder.nativeOrder()).asFloatBuffer().apply{put(a);position(0)}
     private fun drawLines(a:FloatArray,r:Float,g:Float,b:Float,alpha:Float){GLES20.glUniform4f(color,r,g,b,alpha);GLES20.glVertexAttribPointer(pos,3,GLES20.GL_FLOAT,false,0,buffer(a));GLES20.glDrawArrays(GLES20.GL_LINES,0,a.size/3)}
