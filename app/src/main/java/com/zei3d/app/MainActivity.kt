@@ -343,6 +343,12 @@ class MainActivity:ComponentActivity(){
                 }
             }
             Spacer(Modifier.weight(1f))
+            Row(Modifier.padding(horizontal=5.dp).background(Color(0xFF303030),RoundedCornerShape(4.dp)).padding(horizontal=7.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically){
+                ZeiIcon("bl-scene_data",tint=null,size=16.dp);Spacer(Modifier.width(5.dp));Text("Scene",color=fg,fontSize=9.sp);Text("⌄",color=muted,fontSize=9.sp,modifier=Modifier.padding(start=6.dp))
+            }
+            Row(Modifier.padding(horizontal=4.dp).background(Color(0xFF303030),RoundedCornerShape(4.dp)).padding(horizontal=7.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically){
+                ZeiIcon("bl-layer_active",tint=null,size=16.dp);Spacer(Modifier.width(5.dp));Text("ViewLayer",color=fg,fontSize=9.sp);Text("⌄",color=muted,fontSize=9.sp,modifier=Modifier.padding(start=6.dp))
+            }
         }
         Row(Modifier.weight(1f).fillMaxWidth()){
             Column(Modifier.weight(1f).fillMaxHeight()){
