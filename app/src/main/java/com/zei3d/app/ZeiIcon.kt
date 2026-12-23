@@ -36,7 +36,7 @@ private val blenderIconAliases = mapOf(
     "bl-annotate" to "brush_data",
     "bl-measure" to "zoom_selected",
     "bl-cube" to "mesh_cube",
-    "bl-extrude" to "mesh_cube",
+    "bl-extrude" to "bordermove",
     "bl-add" to "add",
     "bl-inset" to "facesel",
     "bl-rip" to "facesel",
@@ -173,7 +173,7 @@ fun ZeiIcon(
         )
     } else {
         // Never disguise a failed Blender SVG as a generic cube.
-        val isBlenderIcon = name.startsWith("bl-") || name.startsWith("blender:")
+        val isBlenderIcon = assetName != null
         val resource = when (name) {
             "tool-select" -> R.drawable.ic_tool_select
             "tool-cursor" -> R.drawable.ic_tool_cursor
