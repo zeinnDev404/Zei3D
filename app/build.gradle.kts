@@ -32,8 +32,9 @@ kotlinOptions {
         applicationId = "com.zei3d.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 24
-        versionName = "0.3.6"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = 25
+        versionName = "0.3.7"
 
         externalNativeBuild {
             cmake {
@@ -67,4 +68,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
+
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
 }
