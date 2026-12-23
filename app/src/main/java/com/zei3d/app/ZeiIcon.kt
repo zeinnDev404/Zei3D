@@ -157,7 +157,7 @@ fun ZeiIcon(
                             Regex("<metadata\\b[^>]*>.*?</metadata>", RegexOption.DOT_MATCHES_ALL),
                             ""
                         )
-                        .replace(Regex("\\s+(inkscape|sodipodi):[A-Za-z0-9_-]+=\\"[^\\"]*\\""), "")
+                        .replace(Regex("""\s+(inkscape|sodipodi):[A-Za-z0-9_-]+="[^"]*""""), "")
                     rasterize(cleanSvg)
                 }.getOrThrow()
             }.onFailure { error ->
