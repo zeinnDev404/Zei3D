@@ -2,6 +2,7 @@ package com.zei3d.app
 
 import android.graphics.Bitmap
 import android.graphics.Canvas as AndroidCanvas
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -130,10 +131,24 @@ fun ZeiIcon(
     val bitmap = remember(assetName, px) {
         assetName?.let { file ->
             runCatching {
-                val picture = SVG.getFromAsset(context.assets, "blender_icons/$file.svg").renderToPicture(px, px)
-                Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).also {
-                    AndroidCanvas(it).drawPicture(picture)
+                // Blender's exported SVGs contain Inkscape/Sodipodi editor metadata.
+                // Strip that non-visual metadata before parsing so AndroidSVG can
+                // consistently render the actual icon paths on Android.
+                val source = context.assets.open("blender_icons/$file.svg")
+                    .bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val cleanSvg = source
+                    .replace(
+                        Regex("<sodipodi:namedview\\b[^>]*>.*?</sodipodi:namedview>", RegexOption.DOT_MATCHES_ALL),
+                        ""
+                    )
+                    .replace(Regex("\\s+xmlns:(inkscape|sodipodi)=\"[^\"]*\""), "")
+                val svg = SVG.getFromString(cleanSvg)
+                val picture = svg.renderToPicture(px, px)
+                Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).also { bitmap ->
+                    AndroidCanvas(bitmap).drawPicture(picture)
                 }.asImageBitmap()
+            }.onFailure { error ->
+                Log.w("ZeiIcon", "Failed to render Blender icon: $file.svg", error)
             }.getOrNull()
         }
     }
