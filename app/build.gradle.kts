@@ -20,38 +20,27 @@ android {
     namespace = "com.zei3d.app"
     compileSdk = 36
 
-compileOptions {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
-}
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
 
-kotlinOptions {
-    jvmTarget = "17"
-}
+    kotlinOptions { jvmTarget = "17" }
+
     defaultConfig {
         applicationId = "com.zei3d.app"
         minSdk = 26
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 32
-        versionName = "0.4.4"
-
+        versionCode = 33
+        versionName = "0.4.5"
         externalNativeBuild {
-            cmake {
-                cppFlags += "-std=c++20"
-            }
+            cmake { cppFlags += "-std=c++20" }
         }
     }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-        }
-    }
-
-    buildFeatures {
-        compose = true
-    }
+    buildTypes { release { isMinifyEnabled = false } }
+    buildFeatures { compose = true }
 
     externalNativeBuild {
         cmake {
@@ -68,7 +57,6 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
-
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("junit:junit:4.13.2")
