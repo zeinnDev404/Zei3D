@@ -73,10 +73,10 @@ private val blenderIconAliases = mapOf(
     "lightbulb" to "light",
     "layers" to "outliner_collection",
     "settings" to "preferences",
-    "extrude" to "mesh_extrude",
+    "extrude" to "bordermove",
     "save" to "file_tick",
-    "undo" to "undo",
-    "redo" to "redo",
+    "undo" to "back",
+    "redo" to "forward",
     "search" to "viewzoom",
     "grid" to "grid",
     "blueprint" to "view3d",
@@ -107,7 +107,7 @@ private val blenderIconAliases = mapOf(
     "bl-decorate_locked" to "decorate_locked",
     "bl-dot" to "dot",
     "bl-three_dots" to "three_dots",
-    "knife" to "knife"
+    "knife" to "edgesel"
 )
 
 private fun blenderAssetName(name: String): String {
