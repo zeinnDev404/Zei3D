@@ -77,7 +77,8 @@ private val blenderIconAliases = mapOf(
 )
 
 private fun blenderAssetName(name: String): String {
-    val normalized = name.removeSuffix(".svg").replace('-', '_').lowercase()
+    val raw = name.removePrefix("bl-").removePrefix("blender:").removeSuffix(".svg")
+    val normalized = raw.replace('-', '_').lowercase()
     return blenderIconAliases[name.lowercase()]
         ?: blenderIconAliases[normalized]
         ?: normalized
@@ -94,7 +95,7 @@ fun ZeiIcon(
     val density = LocalDensity.current
     // Keep existing Zei3D controls on their proven drawable resources.
     // Only dedicated bl-* modeling icons use Blender SVG assets.
-    val assetName = remember(name) { if (name.startsWith("bl-")) blenderAssetName(name) else null }
+    val assetName = remember(name) { if (name.startsWith("bl-") || name.startsWith("blender:")) blenderAssetName(name) else null }
     val px = with(density) { size.roundToPx().coerceAtLeast(1) }
 
     // Only the requested SVG is rasterized and cached; the full Blender library
@@ -115,7 +116,7 @@ fun ZeiIcon(
             bitmap = bitmap,
             contentDescription = name,
             modifier = modifier.size(size),
-            colorFilter = tint?.let { ColorFilter.tint(it) }
+            colorFilter = tint?.takeUnless { it == Color.Unspecified }?.let { ColorFilter.tint(it) }
         )
     } else {
         val resource = when (name) {
