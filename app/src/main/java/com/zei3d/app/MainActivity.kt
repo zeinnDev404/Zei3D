@@ -98,6 +98,22 @@ class MainActivity:ComponentActivity(){
             openSaved(payload)
         }.onFailure { openError=it.message ?: "Unable to open project" }
     }
+    val openBlendLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->
+        if(uri!=null){
+            if(BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT>=31){
+                runCatching {
+                    val intent=android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                        setClass(context,org.blender.blender.BlenderActivity::class.java)
+                        setDataAndType(uri,"application/octet-stream")
+                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(intent)
+                }.onFailure { openError=it.message ?: "Unable to open Blender project" }
+            } else {
+                openError="The Blender runtime is not packaged in this build, or Android 12+ is required."
+            }
+        }
+    }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){
             Box(Modifier.weight(1f).height(58.dp),contentAlignment=Alignment.CenterStart){
@@ -128,6 +144,20 @@ class MainActivity:ComponentActivity(){
                     Column(Modifier.weight(1f)) {
                         Text("Open Blender Engine",color=fg,fontSize=15.sp,fontWeight=FontWeight.SemiBold)
                         Text("Original Blender 5.3.1 runtime and viewport",color=muted,fontSize=11.sp)
+                    }
+                    Text("›",color=accent,fontSize=22.sp)
+                }
+            }
+        }
+        if (BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT >= 31) {
+            Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.fillMaxWidth().clickable {
+                openBlendLauncher.launch(arrayOf("application/octet-stream","application/x-blender","*/*"))
+            }) {
+                Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
+                    ZeiIcon("folder-open",tint=accent,size=21.dp);Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Open Blender Project (.blend)",color=fg,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+                        Text("Load an existing native Blender scene",color=muted,fontSize=10.sp)
                     }
                     Text("›",color=accent,fontSize=22.sp)
                 }
