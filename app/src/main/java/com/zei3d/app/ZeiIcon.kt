@@ -146,9 +146,15 @@ fun ZeiIcon(
                 // SVG namespaces used by Blender; avoid altering valid XML up front.
                 fun rasterize(svgText: String): androidx.compose.ui.graphics.ImageBitmap {
                     val svg = SVG.getFromString(svgText)
-                    val picture = svg.renderToPicture(px, px)
                     val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
-                    AndroidCanvas(bitmap).drawPicture(picture)
+                    val canvas = AndroidCanvas(bitmap)
+                    // Render the original Blender SVG directly to the Android canvas.
+                    svg.renderToCanvas(canvas)
+                    val pixels = IntArray(px * px)
+                    bitmap.getPixels(pixels, 0, px, 0, 0, px, px)
+                    if (pixels.all { (it ushr 24) == 0 }) {
+                        error("SVG renderer produced a fully transparent bitmap")
+                    }
                     return bitmap.asImageBitmap()
                 }
 
