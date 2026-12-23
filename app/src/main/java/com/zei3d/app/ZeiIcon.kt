@@ -16,51 +16,21 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.caverock.androidsvg.SVG
 
-/**
- * Blender SVG icon registry.
- *
- * All official Blender UI SVGs are imported into assets/blender_icons_svg at build time.
- * Blender's larger 3D toolbar/tool glyphs are a separate geometry asset family and are
- * intentionally not confused with the UI SVG library.
- */
 private val blenderAliases = mapOf(
-    "plus" to "add",
-    "folder-open" to "file_folder",
-    "sun" to "light_sun",
-    "cube" to "mesh_cube",
-    "cursor" to "cursor",
-    "camera" to "camera_data",
-    "lightbulb" to "light",
-    "layers" to "outliner_collection",
-    "settings" to "preferences",
-    "grid" to "grid",
-    "blueprint" to "view3d"
+    "plus" to "add", "folder-open" to "file_folder", "sun" to "light",
+    "moon" to "world", "arrow-left" to "back", "cube" to "mesh_cube",
+    "cursor" to "cursor", "move" to "transform_origins", "scale" to "transform_origins",
+    "rotate" to "gesture_rotate", "camera" to "camera_data", "lightbulb" to "light",
+    "layers" to "outliner_collection", "settings" to "preferences",
+    "extrude" to "mesh_extrude", "save" to "file_tick", "undo" to "undo",
+    "redo" to "redo", "search" to "viewzoom", "grid" to "grid",
+    "blueprint" to "view3d", "knife" to "knife"
 )
 
-private val fallbackResources = mapOf(
-    "plus" to R.drawable.ic_plus,
-    "folder-open" to R.drawable.ic_folder_open,
-    "sun" to R.drawable.ic_sun,
-    "moon" to R.drawable.ic_moon,
-    "arrow-left" to R.drawable.ic_arrow_left,
-    "cube" to R.drawable.ic_cube,
-    "cursor" to R.drawable.ic_cursor,
-    "move" to R.drawable.ic_move,
-    "scale" to R.drawable.ic_scale,
-    "rotate" to R.drawable.ic_rotate,
-    "camera" to R.drawable.ic_camera,
-    "lightbulb" to R.drawable.ic_lightbulb,
-    "layers" to R.drawable.ic_layers,
-    "settings" to R.drawable.ic_settings,
-    "extrude" to R.drawable.ic_extrude,
-    "save" to R.drawable.ic_save,
-    "undo" to R.drawable.ic_undo,
-    "redo" to R.drawable.ic_redo,
-    "search" to R.drawable.ic_search,
-    "grid" to R.drawable.ic_grid,
-    "blueprint" to R.drawable.ic_blueprint,
-    "knife" to R.drawable.ic_knife
-)
+private fun blenderAssetName(name: String): String {
+    val normalized = name.removeSuffix(".svg").replace('-', '_').lowercase()
+    return blenderAliases[normalized] ?: normalized
+}
 
 @Composable
 fun ZeiIcon(
@@ -70,33 +40,47 @@ fun ZeiIcon(
     size: Dp = 20.dp
 ) {
     val context = LocalContext.current
-    val density = context.resources.displayMetrics.density
-    val pixelSize = (size.value * density).toInt().coerceAtLeast(1)
-    val svgName = blenderAliases[name] ?: name.replace('-', '_')
-    val bitmap = remember(svgName, pixelSize, context) {
+    val assetName = remember(name) { blenderAssetName(name) }
+    val bitmap = remember(assetName) {
         runCatching {
-            val svg = SVG.getFromAsset(context.assets, "blender_icons_svg/$svgName.svg")
-            val picture = svg.renderToPicture(pixelSize, pixelSize)
-            Bitmap.createBitmap(pixelSize, pixelSize, Bitmap.Config.ARGB_8888).also { output ->
-                Canvas(output).drawPicture(picture)
+            val svg = SVG.getFromAsset(context.assets, "blender_icons/$assetName.svg")
+            val width = (svg.documentWidth.takeIf { it.isFinite() && it > 0f } ?: 64f).toInt().coerceIn(1, 512)
+            val height = (svg.documentHeight.takeIf { it.isFinite() && it > 0f } ?: 64f).toInt().coerceIn(1, 512)
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+                svg.renderToCanvas(Canvas(bitmap))
             }.asImageBitmap()
         }.getOrNull()
     }
-
     if (bitmap != null) {
-        Image(
-            bitmap = bitmap,
-            contentDescription = name,
-            modifier = modifier.size(size),
-            colorFilter = ColorFilter.tint(tint)
-        )
+        Image(bitmap, contentDescription = name, modifier = modifier.size(size),
+            colorFilter = ColorFilter.tint(tint))
     } else {
-        val resource = fallbackResources[name] ?: R.drawable.ic_cube
-        Image(
-            painter = painterResource(resource),
-            contentDescription = name,
-            modifier = modifier.size(size),
-            colorFilter = ColorFilter.tint(tint)
-        )
+        val resource = when (name) {
+            "plus" -> R.drawable.ic_plus
+            "folder-open" -> R.drawable.ic_folder_open
+            "sun" -> R.drawable.ic_sun
+            "moon" -> R.drawable.ic_moon
+            "arrow-left" -> R.drawable.ic_arrow_left
+            "cube" -> R.drawable.ic_cube
+            "cursor" -> R.drawable.ic_cursor
+            "move" -> R.drawable.ic_move
+            "scale" -> R.drawable.ic_scale
+            "rotate" -> R.drawable.ic_rotate
+            "camera" -> R.drawable.ic_camera
+            "lightbulb" -> R.drawable.ic_lightbulb
+            "layers" -> R.drawable.ic_layers
+            "settings" -> R.drawable.ic_settings
+            "extrude" -> R.drawable.ic_extrude
+            "save" -> R.drawable.ic_save
+            "undo" -> R.drawable.ic_undo
+            "redo" -> R.drawable.ic_redo
+            "search" -> R.drawable.ic_search
+            "grid" -> R.drawable.ic_grid
+            "blueprint" -> R.drawable.ic_blueprint
+            "knife" -> R.drawable.ic_knife
+            else -> R.drawable.ic_cube
+        }
+        Image(painter = painterResource(resource), contentDescription = name,
+            modifier = modifier.size(size), colorFilter = ColorFilter.tint(tint))
     }
 }
