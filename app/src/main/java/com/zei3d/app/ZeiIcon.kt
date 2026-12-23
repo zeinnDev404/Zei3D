@@ -137,11 +137,19 @@ fun ZeiIcon(
                 val source = context.assets.open("blender_icons/$file.svg")
                     .bufferedReader(Charsets.UTF_8).use { it.readText() }
                 val cleanSvg = source
+                    // Remove editor-only XML blocks, but keep namespace declarations:
+                    // deleting xmlns declarations while leaving prefixed attributes
+                    // makes the SVG invalid XML and causes AndroidSVG to reject it.
                     .replace(
                         Regex("<sodipodi:namedview\\b[^>]*>.*?</sodipodi:namedview>", RegexOption.DOT_MATCHES_ALL),
                         ""
                     )
-                    .replace(Regex("\\s+xmlns:(inkscape|sodipodi)=\"[^\"]*\""), "")
+                    .replace(
+                        Regex("<metadata\\b[^>]*>.*?</metadata>", RegexOption.DOT_MATCHES_ALL),
+                        ""
+                    )
+                    // Strip only editor metadata attributes, not their xmlns declarations.
+                    .replace(Regex("\\s+(inkscape|sodipodi):[A-Za-z0-9_-]+=\"[^\"]*\""), "")
                 val svg = SVG.getFromString(cleanSvg)
                 val picture = svg.renderToPicture(px, px)
                 Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888).also { bitmap ->
