@@ -1,7 +1,6 @@
 package com.zei3d.app
 
-import androidx.test.core.app.ApplicationProvider
-import android.content.Context
+import org.robolectric.RuntimeEnvironment
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -13,7 +12,7 @@ import org.robolectric.annotation.Config
 class BlenderSvgRenderingTest {
     @Test
     fun everyBundledBlenderSvgParsesAndRendersVisiblePixels() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
+        val context = RuntimeEnvironment.getApplication()
         val directory = when {
             runCatching { context.assets.list("blender_icons") }.getOrNull()?.isNotEmpty() == true -> "blender_icons"
             else -> "blender-icons"
@@ -26,8 +25,7 @@ class BlenderSvgRenderingTest {
         val failures = mutableListOf<String>()
         for (name in names) {
             try {
-                val bitmap = renderBlenderSvg(context, name.removeSuffix(".svg"), 48)
-                bitmap.recycle()
+                renderBlenderSvg(context, name.removeSuffix(".svg"), 48)
             } catch (error: Throwable) {
                 failures += "$name: ${error.javaClass.simpleName}: ${error.message}"
             }
