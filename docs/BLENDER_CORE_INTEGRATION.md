@@ -67,7 +67,7 @@ The donor's APK packaging step copies Blender scripts, datafiles and the essenti
 - [ ] Integrate lifecycle, native surface, input, keyboard, resize/orientation, pause/resume and low-memory handling.
 - [ ] Preserve Zei3D application ID, launcher identity, themes and project entry points.
 - [ ] Add a versioned JNI/native bridge for Blender scene data, operators, undo/redo and file APIs.
-- [ ] Support native .blend load/save/recovery without a lossy replacement format.
+- [x] Add a Zei3D home-screen `.blend` picker and pass the selected document URI to Blender's existing native open-file path; native save/recovery and round-trip verification remain pending.
 
 ### Stage D — complete Blender feature surface
 
@@ -98,4 +98,4 @@ No feature is complete merely because a button or panel is visible. Each needs o
 
 The pinned Blender 5.3.1 Android source is revision-verified. Zei3D now compiles the donor NativeActivity Java source, declares that activity in its manifest, consumes the donor FULL ARM64 staged libraries/runtime assets through Gradle, and exposes a guarded home-screen entry point only when the required runtime files exist. The build helper is tools/build_blender_android.sh.
 
-CI now downloads the pinned donor's Full Standard ARM64 APK, verifies its published SHA-256, and extracts the original libblender.so, dependent ARM64 shared libraries, and blender_runtime.zip into the exact Gradle staging directory. The resulting Zei3D APK can therefore contain Blender's actual native engine and original Vulkan/GHOST viewport rather than only the Compose cube editor. This packaging change is not yet runtime proof: startup, rendering, touch input, file operations, and compatibility on the target phone must still be tested. The Compose editor is not yet bridged to Blender scene data/operators, and full feature parity remains unverified.
+CI now downloads the pinned donor's Full Standard ARM64 APK, verifies its published SHA-256, and extracts the original libblender.so, dependent ARM64 shared libraries, and blender_runtime.zip into the exact Gradle staging directory. The resulting Zei3D APK can therefore contain Blender's actual native engine and original Vulkan/GHOST viewport rather than only the Compose cube editor. This packaging change is not yet runtime proof: startup, rendering, touch input, file operations, and compatibility on the target phone must still be tested. Zei3D 0.5.4 adds a native `.blend` document picker: it forwards the selected URI to the donor `BlenderActivity` using `ACTION_VIEW`, whose existing URI resolver opens the real file path (or a cache copy when the provider exposes no path). This is a real file-open workflow, not a scene/operator bridge. The Compose editor is still not bridged to Blender scene data/operators; native save/recovery, embedded hosting, device compatibility and full feature parity remain unverified.
