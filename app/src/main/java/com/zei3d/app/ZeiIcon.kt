@@ -45,6 +45,7 @@ private val blenderIconAliases = mapOf(
     "bl-pushpull" to "bordermove",
     "bl-sphere" to "sphere",
     "bl-duplicate" to "duplicate",
+    "bl-knife" to "knife",
 
     // Existing Zei3D controls now resolve to Blender's official SVG artwork.
     "plus" to "add",
