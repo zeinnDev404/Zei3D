@@ -19,14 +19,21 @@ SVG_DIR = "release/datafiles/icons_svg"
 HEADER = "source/blender/editors/include/UI_icons.hh"
 LICENSE = "doc/license/GPL-license.txt"
 
+
 def run(*args: str, cwd: Path | None = None) -> None:
     subprocess.run(args, cwd=cwd, check=True)
+
 
 def main() -> None:
     with tempfile.TemporaryDirectory(prefix="zei3d-blender-icons-") as tmp:
         checkout = Path(tmp) / "blender"
         run("git", "clone", "--depth", "1", "--filter=blob:none", "--sparse", REPO, str(checkout))
-        run("git", "sparse-checkout", "set", SVG_DIR, HEADER, LICENSE, cwd=checkout)
+        # Non-cone mode accepts exact file paths as well as the recursive SVG directory.
+        run(
+            "git", "sparse-checkout", "set", "--no-cone",
+            f"/{SVG_DIR}/**", f"/{HEADER}", f"/{LICENSE}",
+            cwd=checkout,
+        )
         source = checkout / SVG_DIR
         if not source.is_dir():
             raise SystemExit(f"Blender icon directory not found: {source}")
@@ -36,7 +43,14 @@ def main() -> None:
         for svg in sorted(source.glob("*.svg")):
             shutil.copy2(svg, DEST / svg.name)
 
-        header_text = (checkout / HEADER).read_text(encoding="utf-8")
+        header_path = checkout / HEADER
+        license_path = checkout / LICENSE
+        if not header_path.is_file():
+            raise SystemExit(f"Blender icon header not found: {header_path}")
+        if not license_path.is_file():
+            raise SystemExit(f"Blender GPL license not found: {license_path}")
+
+        header_text = header_path.read_text(encoding="utf-8")
         category = "General"
         entries = []
         for line in header_text.splitlines():
@@ -64,8 +78,7 @@ def main() -> None:
             }, indent=2) + "\n",
             encoding="utf-8",
         )
-        license_dest = DEST / "GPL-2.0-or-later.txt"
-        shutil.copy2(checkout / LICENSE, license_dest)
+        shutil.copy2(license_path, DEST / "GPL-2.0-or-later.txt")
         (DEST / "NOTICE.txt").write_text(
             "Blender SVG UI icons are Copyright Blender Authors.\n"
             "Source: https://github.com/blender/blender/tree/main/release/datafiles/icons_svg\n"
@@ -75,6 +88,7 @@ def main() -> None:
             encoding="utf-8",
         )
         print(f"Synced {len(list(DEST.glob('*.svg')))} Blender SVG icons into {DEST}")
+
 
 if __name__ == "__main__":
     main()
