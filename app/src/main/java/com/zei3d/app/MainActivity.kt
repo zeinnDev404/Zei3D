@@ -397,6 +397,19 @@ class MainActivity:ComponentActivity(){
                     ZeiIcon("plus",tint=BlenderOrange,size=16.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(4.dp))
                     ZeiIcon("blueprint",tint=fg,size=16.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(4.dp))
                 }
+                Row(Modifier.fillMaxWidth().height(31.dp).background(Color(0xFF303030)).padding(horizontal=9.dp),verticalAlignment=Alignment.CenterVertically){
+                    Text("Orientation:",color=muted,fontSize=9.sp)
+                    Row(Modifier.padding(start=6.dp).background(Color(0xFF202020),RoundedCornerShape(3.dp)).clickable{status="Orientation: Default"}.padding(horizontal=7.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                        ZeiIcon("bl-orientation_global",tint=fg,size=13.dp);Spacer(Modifier.width(5.dp));Text("Default",color=fg,fontSize=9.sp);Text("⌄",color=muted,fontSize=9.sp,modifier=Modifier.padding(start=6.dp))
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Text("Drag:",color=muted,fontSize=9.sp)
+                    Row(Modifier.padding(start=6.dp).background(Color(0xFF202020),RoundedCornerShape(3.dp)).clickable{status="Drag: Select Box"}.padding(horizontal=7.dp,vertical=4.dp),verticalAlignment=Alignment.CenterVertically){
+                        Text("Select Box",color=fg,fontSize=9.sp);Text("⌄",color=muted,fontSize=9.sp,modifier=Modifier.padding(start=6.dp))
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text("Options  ⌄",color=fg,fontSize=9.sp,modifier=Modifier.background(Color(0xFF202020),RoundedCornerShape(3.dp)).clickable{status="Viewport options"}.padding(horizontal=8.dp,vertical=4.dp))
+                }
                 Row(Modifier.weight(1f).fillMaxWidth()){
                     Column(
                         Modifier.width(62.dp).fillMaxHeight()
@@ -544,18 +557,18 @@ class MainActivity:ComponentActivity(){
                                 Text("⌄",color=muted,fontSize=14.sp)
                                 ZeiIcon("bl-outliner_collection",tint=fg,size=17.dp,modifier=Modifier.padding(start=5.dp))
                                 Text("Collection",color=fg,fontSize=10.sp,modifier=Modifier.weight(1f).padding(start=6.dp))
-                                ZeiIcon("bl-check",tint=fg,size=15.dp)
-                                ZeiIcon("bl-hide_on",tint=fg,size=16.dp,modifier=Modifier.padding(horizontal=5.dp))
+                                ZeiIcon("bl-checkbox_hlt",tint=fg,size=15.dp)
+                                ZeiIcon("bl-restrict_view_off",tint=fg,size=16.dp,modifier=Modifier.padding(horizontal=5.dp))
                                 ZeiIcon("bl-camera_data",tint=fg,size=16.dp)
                             }
                             objects.filter{it.name.contains(outlinerQuery,true)}.forEach{o->
                                 Row(Modifier.fillMaxWidth().background(if(o.id==selectedId)Color(0xFF454545)else Color.Transparent).clickable{scene.select(o.id);sync("Selected ${o.name}")}.padding(start=34.dp,end=7.dp,top=4.dp,bottom=4.dp),verticalAlignment=Alignment.CenterVertically){
                                     Text("›",color=muted,fontSize=15.sp)
-                                    val objectIcon=when(o.type.name){"CAMERA"->"bl-camera_data";"LIGHT"->"bl-light";else->"bl-mesh_cube"}
+                                    val objectIcon=when(o.type.name){"CAMERA"->"bl-outliner_ob_camera";"LIGHT"->"bl-outliner_ob_light";else->"bl-outliner_ob_mesh"}
                                     ZeiIcon(objectIcon,tint=Color.Unspecified,size=19.dp,modifier=Modifier.padding(horizontal=5.dp))
                                     Text(o.name,color=fg,fontSize=10.sp,modifier=Modifier.weight(1f))
-                                    ZeiIcon("bl-mesh_data",tint=Color(0xFF26B99A),size=16.dp,modifier=Modifier.padding(end=7.dp))
-                                    ZeiIcon(if(o.visible)"bl-hide_on" else "bl-hide_off",tint=fg,size=16.dp,modifier=Modifier.clickable{scene.setVisibility(o.id,!o.visible);sync("Visibility changed")}.padding(end=7.dp))
+                                    ZeiIcon("bl-outliner_data_mesh",tint=Color(0xFF26B99A),size=16.dp,modifier=Modifier.padding(end=7.dp))
+                                    ZeiIcon(if(o.visible)"bl-restrict_view_off" else "bl-restrict_view_on",tint=fg,size=16.dp,modifier=Modifier.clickable{scene.setVisibility(o.id,!o.visible);sync("Visibility changed")}.padding(end=7.dp))
                                     ZeiIcon("bl-camera_data",tint=fg,size=16.dp)
                                 }
                             }
