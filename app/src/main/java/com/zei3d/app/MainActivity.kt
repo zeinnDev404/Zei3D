@@ -33,9 +33,9 @@ import java.io.BufferedReader
 import java.io.File
 
 private val BlenderOrange=Color(0xFF4777B5)
-private val DarkBg=Color(0xFF242424)
+private val DarkBg=Color(0xFF282828)
 private val DarkPanel=Color(0xFF303030)
-private val DarkPanelAlt=Color(0xFF3A3A3A)
+private val DarkPanelAlt=Color(0xFF3B3B3B)
 private val LightBg=Color(0xFFD6D6D6)
 private val LightPanel=Color(0xFFFFFFFF)
 private val LightPanelAlt=Color(0xFFE5E5E5)
@@ -256,8 +256,8 @@ class MainActivity:ComponentActivity(){
     LaunchedEffect(activeTool,viewport){viewport?.setTool(activeTool)}
     LaunchedEffect(editMode,meshRevision,meshMode,viewport){viewport?.setEditableMesh(if(editMode) editableMesh else null,meshMode)}
     LaunchedEffect(dark,viewport){viewport?.setLightTheme(!dark)}
-    Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg).padding(start=34.dp)){
-        Row(Modifier.fillMaxWidth().height(36.dp).background(if(dark)Color(0xFF202020) else Color(0xFFD0D0D0)).border(1.dp,if(dark)Color(0xFF171717) else Color(0xFFB8B8B8)).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
+    Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg)){
+        Row(Modifier.fillMaxWidth().height(42.dp).background(if(dark)Color(0xFF202020) else Color(0xFFD0D0D0)).border(1.dp,if(dark)Color(0xFF171717) else Color(0xFFB8B8B8)).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
             Text("Zei3D",color=BlenderOrange,fontWeight=FontWeight.Bold,fontSize=11.sp)
             Box {
                 Text("File ▾", color=fg, fontSize=10.sp, modifier=Modifier.clickable { showFile=true }.padding(8.dp))
@@ -345,7 +345,7 @@ class MainActivity:ComponentActivity(){
         }
         Row(Modifier.weight(1f).fillMaxWidth()){
             Column(Modifier.weight(1f).fillMaxHeight()){
-                Row(Modifier.fillMaxWidth().height(38.dp).zeiPanel(dark).horizontalScroll(rememberScrollState()).padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
+                Row(Modifier.fillMaxWidth().height(42.dp).zeiPanel(dark).horizontalScroll(rememberScrollState()).padding(horizontal=5.dp),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)){
                     Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{editMode=!editMode;status=if(!editMode)"Edit Mode · Mesh tools ready" else "Object Mode"}.padding(horizontal=6.dp,vertical=5.dp)){ZeiIcon(if(editMode)"blueprint" else "cube",tint=BlenderOrange,size=14.dp);Spacer(Modifier.width(4.dp));Text(if(editMode)"Edit Mode" else "Object Mode",color=fg,fontSize=9.sp);Text(" ▾",color=muted,fontSize=8.sp)}
                     Box{Text("View",color=fg,fontSize=10.sp,modifier=Modifier.clickable{viewport?.resetView()}.padding(6.dp))}
                     Box{Text("Select   Add",color=fg,fontSize=10.sp,modifier=Modifier.clickable{showAdd=true}.padding(6.dp));DropdownMenu(showAdd,{showAdd=false},modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))){listOf("Cube","UV Sphere","Cylinder","Plane").forEach{label->DropdownMenuItem(text={Text(label,color=fg)},onClick={add(when(label){"Cube"->PrimitiveType.CUBE;"UV Sphere"->PrimitiveType.UV_SPHERE;"Cylinder"->PrimitiveType.CYLINDER;else->PrimitiveType.PLANE});showAdd=false})}}}
@@ -397,8 +397,7 @@ class MainActivity:ComponentActivity(){
                     ZeiIcon("blueprint",tint=fg,size=16.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(4.dp))
                 }
                 Row(Modifier.weight(1f).fillMaxWidth()){
-                    Spacer(Modifier.width(10.dp))
-                    Column(Modifier.width(42.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(horizontal=2.dp, vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally){
+                    Column(Modifier.width(50.dp).fillMaxHeight().zeiPanel().verticalScroll(rememberScrollState()).padding(horizontal=2.dp, vertical=4.dp),horizontalAlignment=Alignment.CenterHorizontally){
                         val sidebarTools = listOf(
                             "Select Box","3D Cursor","Move","Rotate","Scale","Transform","Annotate","Measure","Add Cube",
                             "Extrude","Inset","Bevel","Loop Cut","Knife","Poly Build","Spin","Smooth","Randomize",
@@ -419,7 +418,7 @@ class MainActivity:ComponentActivity(){
                                 "Inset" -> "bl-inset"
                                 "Bevel" -> "bl-bevel"
                                 "Loop Cut" -> "bl-loopcut"
-                                "Knife" -> "bl-select"
+                                "Knife" -> "bl-knife"
                                 "Poly Build" -> "bl-polybuild"
                                 "Spin" -> "bl-spin"
                                 "Smooth" -> "bl-smooth"
@@ -515,7 +514,7 @@ class MainActivity:ComponentActivity(){
                 }
             }
             if(showOutliner||showProperties){
-                Column(Modifier.fillMaxWidth(.19f).fillMaxHeight().padding(start=1.dp)){
+                Column(Modifier.fillMaxWidth(.245f).fillMaxHeight().padding(start=1.dp)){
                     if(showOutliner){
                     Column(Modifier.weight(if(showProperties) .30f else 1f).fillMaxWidth().zeiPanel()){
                         Row(Modifier.fillMaxWidth().height(28.dp).padding(horizontal=7.dp),verticalAlignment=Alignment.CenterVertically){Text("Outliner",color=fg,fontSize=10.sp,fontWeight=FontWeight.SemiBold);Spacer(Modifier.weight(1f));ZeiIcon("plus",tint=BlenderOrange,size=13.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(3.dp))}
