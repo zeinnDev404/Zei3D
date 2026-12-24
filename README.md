@@ -12,8 +12,10 @@ A feature is not implemented merely because a control or icon is visible. It mus
 
 The Android ARM64/Vulkan Blender source is pinned as a Git submodule at `third_party/blender`:
 
-- Repository: https://github.com/Wanderson-Magalhaes/blender_for_android
-- Pinned commit: `d2dd19fa7187a72754cb0e48ebb93bab4049b872` (Blender 5.3.1 Android)
+- Repository: https://github.com/simfeo/blender
+- Release: `v5.3.0-android.20261130` (Wide Support ARM64)
+- Pinned source commit: `ee5957e36dc9330f84fa0b8569748f98b05233d9`
+- Verified donor APK SHA-256: `0ab0d8455f05c927a8cdeed0426171a2222a9ae98d01768f62287507f2748e1b`
 - License: GPL-3.0-or-later; preserve Blender and third-party notices/source obligations.
 
 Initialize it with:
