@@ -59,7 +59,7 @@ jobs:
           test -s "$STAGE/assets/wide_support.rev"
           python3 tools/verify_blender_runtime.py --stage "$STAGE"
           python3 tools/patch_blender_ui.py --stage "$STAGE"
-          grep -q "ZEI3D_NATIVE_WORKSPACE_TABS" "$STAGE/assets/extract/scripts/startup/bl_ui/space_topbar.py"
+          grep -R -q --include="space_topbar.py" "ZEI3D_NATIVE_WORKSPACE_TABS" "$STAGE/assets/extract"
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
