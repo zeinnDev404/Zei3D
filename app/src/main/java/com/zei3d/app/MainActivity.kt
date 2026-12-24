@@ -54,7 +54,6 @@ private fun listHomeProjects(context:android.content.Context):List<HomeProject> 
     projectFolder(context).listFiles()?.filter{it.isFile&&it.extension=="zei3d"}?.sortedByDescending{it.lastModified()}?.map{HomeProject(it.nameWithoutExtension,it)}?: emptyList()
 
 class MainActivity:ComponentActivity(){
-    private var pendingBlendUri by mutableStateOf<Uri?>(null)
 
     @Suppress("DEPRECATION")
     private fun hideSystemBars(){
@@ -71,30 +70,14 @@ class MainActivity:ComponentActivity(){
     }
     override fun onCreate(savedInstanceState:Bundle?){
         super.onCreate(savedInstanceState)
-        pendingBlendUri=if(intent?.action==android.content.Intent.ACTION_VIEW) intent?.data else null
         hideSystemBars()
-        setContent{Zei3DApp(pendingBlendUri){pendingBlendUri=null}}
-    }
-    override fun onNewIntent(intent:android.content.Intent){
-        super.onNewIntent(intent)
-        setIntent(intent)
-        if(intent.action==android.content.Intent.ACTION_VIEW) pendingBlendUri=intent.data
+        setContent{Zei3DApp()}
     }
     override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus)hideSystemBars()}
 }
 
-@Composable private fun Zei3DApp(externalBlendUri:Uri?=null,onExternalBlendHandled:()->Unit={}){
+@Composable private fun Zei3DApp(){
     val context=LocalContext.current
-    LaunchedEffect(externalBlendUri){
-        val uri=externalBlendUri ?: return@LaunchedEffect
-        try {
-            BlenderRuntime.launch(context, uri)
-        } catch(error:Exception) {
-            android.widget.Toast.makeText(context,error.message ?: "Unable to open Blender project",android.widget.Toast.LENGTH_LONG).show()
-        } finally {
-            onExternalBlendHandled()
-        }
-    }
     var dark by remember{mutableStateOf(true)}
     var accentName by remember{mutableStateOf("Blue")}
     val accent=when(accentName){"Orange"->Color(0xFFF28C28);"Violet"->Color(0xFF9875D5);"Moss Green"->Color(0xFF788B45);"Cyan"->Color(0xFF35AFC0);else->Color(0xFF2878E5)}
@@ -141,36 +124,10 @@ class MainActivity:ComponentActivity(){
     var openError by remember { mutableStateOf<String?>(null) }
     val openProjectLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->
         if(uri!=null) runCatching {
-            val header=context.contentResolver.openInputStream(uri)?.use { input ->
-                ByteArray(7).also { buffer ->
-                    var offset=0
-                    while(offset<buffer.size) {
-                        val count=input.read(buffer,offset,buffer.size-offset)
-                        if(count<0) break
-                        offset+=count
-                    }
-                }
-            } ?: error("Cannot read selected file")
-            if(String(header, Charsets.US_ASCII)=="BLENDER") {
-                check(BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT>=31) {
-                    "The native Blender runtime requires Android 12 or newer in this build."
-                }
-                BlenderRuntime.launch(context, uri)
-            } else {
-                val payload=context.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()} ?: error("Cannot read selected project")
-                openSaved(payload)
-            }
-        }.onFailure { openError=it.message ?: "Unable to open project" }
-    }
-    val openBlendLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->
-        if(uri!=null){
-            if(BlenderRuntime.isAvailable()){
-                runCatching { BlenderRuntime.launch(context, uri) }
-                    .onFailure { openError=it.message ?: "Unable to open Blender project" }
-            } else {
-                openError="The Blender runtime is not packaged in this build, or Android 12+ is required."
-            }
-        }
+            val payload=context.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()}
+                ?: error("Cannot read selected Zei3D project")
+            openSaved(payload)
+        }.onFailure { openError=it.message ?: "Unable to open Zei3D project" }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){
@@ -208,22 +165,8 @@ class MainActivity:ComponentActivity(){
                 }
             }
         }
-        if (BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT >= 31) {
-            Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.fillMaxWidth().clickable {
-                openBlendLauncher.launch(arrayOf("application/octet-stream","application/x-blender","*/*"))
-            }) {
-                Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically) {
-                    ZeiIcon("folder-open",tint=accent,size=21.dp);Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("Open Blender Project (.blend)",color=fg,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
-                        Text("Load an existing native Blender scene",color=muted,fontSize=10.sp)
-                    }
-                    Text("›",color=accent,fontSize=22.sp)
-                }
-            }
-        }
         Row(horizontalArrangement=Arrangement.spacedBy(10.dp),modifier=Modifier.fillMaxWidth()){
-            Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.weight(1f).clickable{openProjectLauncher.launch(arrayOf("application/json","application/octet-stream","*/*"))}){
+            Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.weight(1f).clickable{openProjectLauncher.launch(arrayOf("application/x-zei3d","application/json"))}){
                 Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically){ZeiIcon("folder-open",tint=accent,size=19.dp);Spacer(Modifier.width(9.dp));Column{Text("Open Project",color=fg,fontSize=12.sp,fontWeight=FontWeight.Medium);Text("Browse files",color=muted,fontSize=9.sp)}}
             }
             Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.weight(1f).clickable{showRecover=true}){
