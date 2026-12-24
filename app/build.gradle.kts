@@ -9,7 +9,14 @@ val blenderRuntimeAvailable = blenderRuntimeStage.resolve("lib/arm64-v8a/libblen
     blenderRuntimeStage.resolve("lib/arm64-v8a/libSDL3.so").isFile &&
     blenderRuntimeStage.resolve("assets/extract").isDirectory
 
-val generateZei3DBrandAssets by tasks.registering(Exec::class) {\n    group = "build setup"\n    description = "Generate Zei3D launcher and home background PNG assets."\n    workingDir = rootProject.projectDir\n    commandLine("python3", "tools/generate_brand_assets.py")\n}\n\nval syncBlenderIcons by tasks.registering(Exec::class) {
+val generateZei3DBrandAssets by tasks.registering(Exec::class) {
+    group = "build setup"
+    description = "Generate Zei3D launcher and home background PNG assets."
+    workingDir = rootProject.projectDir
+    commandLine("python3", "tools/generate_brand_assets.py")
+}
+
+val syncBlenderIcons by tasks.registering(Exec::class) {
     group = "build setup"
     description = "Download Blender's original SVG UI icon library when needed."
     workingDir = rootProject.projectDir
@@ -25,7 +32,7 @@ val validateBlenderIcons by tasks.registering(Exec::class) {
 }
 
 tasks.named("preBuild").configure {
-    dependsOn(validateBlenderIcons)
+    dependsOn(validateBlenderIcons, generateZei3DBrandAssets)
 }
 
 android {
