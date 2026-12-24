@@ -33,8 +33,13 @@ REPLACEMENTS = [
     ),
     (
         "  vk.keys.append(close_key);\n\n  VKPlacedKey move_key;",
-        "  vk.keys.append(close_key);\n\n  VKPlacedKey resize_key;\n  resize_key.spec = &vk_spec_resize;\n  resize_key.rect.xmax = close_key.rect.xmin - int(gap);\n  resize_key.rect.xmin = resize_key.rect.xmax - int(button_w);\n  resize_key.rect.ymin = int(bar_y);\n  resize_key.rect.ymax = int(bar_y + bar_h);\n  vk.keys.append(resize_key);\n\n  VKPlacedKey move_key;",
+        "  vk.keys.append(close_key);\n\n  VKPlacedKey move_key;",
         "resize grip placement",
+    ),
+    (
+        "  vk.keys.append(move_key);\n\n  const float keys_top = bar_y - gap;",
+        "  vk.keys.append(move_key);\n\n  VKPlacedKey resize_key;\n  resize_key.spec = &vk_spec_resize;\n  resize_key.rect.xmax = close_key.rect.xmin - int(gap);\n  resize_key.rect.xmin = resize_key.rect.xmax - int(button_w);\n  resize_key.rect.ymin = int(bar_y);\n  resize_key.rect.ymax = int(bar_y + bar_h);\n  vk.keys.append(resize_key);\n\n  const float keys_top = bar_y - gap;",
+        "resize grip placement after move handle",
     ),
     (
         "    case VKKind::Move:\n      return vk.moving ? VK_COL_CAP_PRESS : VK_COL_CAP_MOVE;\n",
