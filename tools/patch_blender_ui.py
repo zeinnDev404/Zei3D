@@ -29,9 +29,17 @@ def main() -> None:
     parser.add_argument("--stage", required=True, type=Path)
     args = parser.parse_args()
 
-    topbar = args.stage / "assets" / "extract" / "scripts" / "startup" / "bl_ui" / "space_topbar.py"
-    if not topbar.is_file():
-        raise SystemExit(f"Blender native topbar source is missing from runtime assets: {topbar}")
+    extract_root = args.stage / "assets" / "extract"
+    candidates = [
+        path for path in extract_root.rglob("space_topbar.py")
+        if path.as_posix().endswith("/scripts/startup/bl_ui/space_topbar.py")
+    ]
+    if len(candidates) != 1:
+        raise SystemExit(
+            "Expected exactly one Blender native topbar source under the extracted "
+            f"runtime, found {len(candidates)}."
+        )
+    topbar = candidates[0]
 
     source = topbar.read_text(encoding="utf-8")
     if PATCH_MARKER in source:
