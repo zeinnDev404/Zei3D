@@ -2,7 +2,6 @@ package com.zei3d.app
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import java.io.File
 
@@ -36,17 +35,12 @@ object BlenderRuntime {
         }
     }
 
-    fun launch(context: Context, blendFile: Uri? = null) {
+    fun launch(context: Context) {
         check(isAvailable()) {
             "The native Blender runtime is unavailable or requires Android 12+."
         }
         configureAndroidGpu(context)
         val intent = Intent(context, org.blender.blender.BlenderActivity::class.java)
-        if (blendFile != null) {
-            intent.action = Intent.ACTION_VIEW
-            intent.setDataAndType(blendFile, "application/octet-stream")
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
         context.startActivity(intent)
     }
 }
