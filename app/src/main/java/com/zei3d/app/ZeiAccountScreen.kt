@@ -35,7 +35,7 @@ internal fun ZeiAccountScreen(
         Surface(color = panel, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth().widthIn(max = 440.dp)) {
             Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Zei3D Account", color = accent, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text("Login untuk sinkronisasi akun dan proyek setelah layanan akun tersedia.", color = muted, fontSize = 12.sp)
+                Text("Sign in to sync your account and projects when the account service becomes available.", color = muted, fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Login", "Make Account", "Forgot Password").forEach { item ->
                         TextButton(onClick = { mode = item }) {
@@ -55,7 +55,7 @@ internal fun ZeiAccountScreen(
                 }
                 Surface(color = if (dark) Color(0xFF3B3427) else Color(0xFFFFF3D8), shape = RoundedCornerShape(8.dp)) {
                     Text(
-                        "Layanan autentikasi aman belum terhubung. Form ini belum mengirim atau menyimpan email/password. Jangan masukkan password akun lain dulu.",
+                        "Secure authentication is not connected yet. This form does not send or store your email or password. Do not enter a password used for another account.",
                         color = if (dark) Color(0xFFFFD99A) else Color(0xFF694B13),
                         fontSize = 11.sp,
                         modifier = Modifier.padding(12.dp)
@@ -65,7 +65,7 @@ internal fun ZeiAccountScreen(
                     Text(when (mode) { "Make Account" -> "Create Account"; "Forgot Password" -> "Send Reset Link"; else -> "Login" })
                 }
                 TextButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Nanti aja · Kembali ke Zei3D", color = accent)
+                    Text("Not now · Back to Zei3D", color = accent)
                 }
             }
         }
