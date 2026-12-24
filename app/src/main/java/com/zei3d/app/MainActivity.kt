@@ -26,6 +26,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -129,7 +132,7 @@ class MainActivity:ComponentActivity(){
             openSaved(payload)
         }.onFailure { openError=it.message ?: "Unable to open Zei3D project" }
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+    Column(Modifier.fillMaxSize().paint(painterResource(R.drawable.zei3d_home_background), contentScale=ContentScale.Crop).verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
         Row(verticalAlignment=Alignment.CenterVertically){
             Box(Modifier.weight(1f).height(58.dp),contentAlignment=Alignment.CenterStart){
                 ZeiIcon("cube",tint=accent.copy(alpha=.13f),size=58.dp,modifier=Modifier.align(Alignment.CenterEnd).padding(end=22.dp))
@@ -156,7 +159,7 @@ class MainActivity:ComponentActivity(){
                 BlenderRuntime.launch(context)
             }) {
                 Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
-                    ZeiIcon("blender",tint=accent,size=27.dp);Spacer(Modifier.width(14.dp))
+                    Text("Z",color=accent,fontSize=29.sp,fontWeight=FontWeight.Black);Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Open Blender Engine",color=fg,fontSize=15.sp,fontWeight=FontWeight.SemiBold)
                         Text("Blender 5.3.0 Wide Support · native full editor",color=muted,fontSize=11.sp)
@@ -351,7 +354,7 @@ class MainActivity:ComponentActivity(){
                     DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("save",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Export as .obj",color=fg)}},onClick={showFile=false;exportAs("Scene.obj",exportObj(scene.snapshot()))})
                     Box {
                         DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("layers",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Export as  ›",color=fg)}},onClick={showExportFormats=true})
-                        DropdownMenu(expanded=showExportFormats,onDismissRequest={showExportFormats=false},modifier=Modifier.background(Color(0xFF303030),RoundedCornerShape(6.dp))){
+                        DropdownMenu(expanded=showExportFormats,onDismissRequest={showExportFormats=false},modifier=Modifier.background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))){
                             DropdownMenuItem(text={Text("Wavefront OBJ (.obj)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.obj",exportObj(scene.snapshot()))})
                             DropdownMenuItem(text={Text("STL (.stl)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.stl",exportStl(scene.snapshot()))})
                             DropdownMenuItem(text={Text("PLY (.ply)",color=fg)},onClick={showExportFormats=false;showFile=false;exportAs("Scene.ply",exportPly(scene.snapshot()))})
