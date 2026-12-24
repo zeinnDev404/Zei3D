@@ -87,6 +87,10 @@ def main():
     if file_start < 0 or file_end < 0:
         raise SystemExit("Could not safely locate Blender's native File menu class.")
     source = source[:file_start] + FILE_MENU + source[file_end:]
+    # Also replace the context-menu Open action so it cannot expose .blend files.
+    old_open = """layout.operator("wm.open_mainfile", text="Open...", icon='FILE_FOLDER')"""
+    new_open = """layout.operator("zei3d.open_project", text="Open Project (.zei3d)", icon='FILE_FOLDER')"""
+    source = source.replace(old_open, new_open)
 
     class_anchor = "classes = ("
     if source.count(class_anchor) != 1:
