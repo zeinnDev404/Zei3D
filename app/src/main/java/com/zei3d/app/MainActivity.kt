@@ -194,7 +194,7 @@ class MainActivity:ComponentActivity(){
                     ZeiIcon("blender",tint=accent,size=27.dp);Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Open Blender Engine",color=fg,fontSize=15.sp,fontWeight=FontWeight.SemiBold)
-                        Text("Original Blender 5.3.1 runtime and viewport",color=muted,fontSize=11.sp)
+                        Text("Blender 5.3.0 Wide Support · native full editor",color=muted,fontSize=11.sp)
                     }
                     Text("›",color=accent,fontSize=22.sp)
                 }
