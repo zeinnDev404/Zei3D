@@ -308,6 +308,7 @@ class MainActivity:ComponentActivity(){
     var panMode by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Ready") }
     var showAdd by remember { mutableStateOf(false) }
+    var showMoreWorkspaces by remember { mutableStateOf(false) }
     var showFile by remember { mutableStateOf(false) }
     var showEdit by remember { mutableStateOf(false) }
     var showObject by remember { mutableStateOf(false) }
@@ -380,7 +381,7 @@ class MainActivity:ComponentActivity(){
     LaunchedEffect(dark,viewport){viewport?.setLightTheme(!dark)}
     Column(Modifier.fillMaxSize().background(if(dark) DarkBg else LightBg)){
         Row(Modifier.fillMaxWidth().height(40.dp).background(if(dark)Color(0xFF1B1B1B) else Color(0xFFD0D0D0)).border(1.dp,if(dark)Color(0xFF171717) else Color(0xFFB8B8B8)).padding(horizontal=6.dp),verticalAlignment=Alignment.CenterVertically){
-            ZeiIcon("bl-blender",tint=null,size=22.dp,modifier=Modifier.padding(horizontal=5.dp))
+            Box(Modifier.padding(horizontal=7.dp).size(24.dp),contentAlignment=Alignment.Center){ Text("Z",color=BlenderOrange,fontSize=21.sp,fontWeight=FontWeight.Black) }
             Box {
                 Text("File ▾", color=fg, fontSize=10.sp, modifier=Modifier.clickable { showFile=true }.padding(8.dp))
                 DropdownMenu(expanded=showFile, onDismissRequest={showFile=false}, modifier=Modifier.width(238.dp).background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))) {
@@ -463,6 +464,14 @@ class MainActivity:ComponentActivity(){
                     Text(w,color=if(workspace==w)fg else muted,fontSize=8.sp,fontWeight=if(workspace==w)FontWeight.SemiBold else FontWeight.Normal)
                 }
             }
+            Box {
+                Text("⋮",color=fg,fontSize=18.sp,modifier=Modifier.clickable{showMoreWorkspaces=true}.padding(horizontal=7.dp,vertical=2.dp))
+                DropdownMenu(expanded=showMoreWorkspaces,onDismissRequest={showMoreWorkspaces=false},modifier=Modifier.background(Color(0xFF303030),RoundedCornerShape(6.dp))){
+                    listOf("Texture Paint","Shading","Animation","Rendering","Compositing","Geometry Nodes","Scripting").forEach{w->
+                        DropdownMenuItem(text={Text(w,color=fg,fontSize=12.sp)},onClick={workspace=w;showMoreWorkspaces=false})
+                    }
+                }
+            }
             Spacer(Modifier.weight(1f))
             Row(Modifier.padding(horizontal=5.dp).background(Color(0xFF303030),RoundedCornerShape(4.dp)).padding(horizontal=7.dp,vertical=5.dp),verticalAlignment=Alignment.CenterVertically){
                 ZeiIcon("bl-scene_data",tint=null,size=16.dp);Spacer(Modifier.width(5.dp));Text("Scene",color=fg,fontSize=9.sp);Text("⌄",color=muted,fontSize=9.sp,modifier=Modifier.padding(start=6.dp))
@@ -532,7 +541,6 @@ class MainActivity:ComponentActivity(){
                         Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{if(scene.deleteActive())sync("Object deleted")else status="No active object"}.padding(horizontal=5.dp,vertical=5.dp)){ZeiIcon("layers",tint=fg,size=14.dp);Spacer(Modifier.width(3.dp));Text("Delete",color=fg,fontSize=8.sp)}
                     }
                     Row(verticalAlignment=Alignment.CenterVertically,modifier=Modifier.clickable{showAdd=true}.padding(horizontal=6.dp,vertical=5.dp)){ZeiIcon("plus",tint=BlenderOrange,size=15.dp);Spacer(Modifier.width(3.dp));Text("Add",color=BlenderOrange,fontSize=8.sp)}
-                    ZeiIcon("plus",tint=BlenderOrange,size=16.dp,modifier=Modifier.clickable{add(PrimitiveType.CUBE)}.padding(4.dp))
                     ZeiIcon("blueprint",tint=fg,size=16.dp,modifier=Modifier.clickable{viewport?.frameSelected()}.padding(4.dp))
                 }
                 Row(Modifier.fillMaxWidth().height(26.dp).background(Color(0xFF303030)).padding(horizontal=9.dp),verticalAlignment=Alignment.CenterVertically){
