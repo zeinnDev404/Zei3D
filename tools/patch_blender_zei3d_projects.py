@@ -101,7 +101,7 @@ def main():
     header_pos = source.find("TOPBAR_HT_upper_bar,", class_start)
     if class_start < 0 or header_pos < 0:
         raise SystemExit("Could not safely register native Zei3D file operators.")
-    source = source[:header_pos] + "ZEI3D_OT_save_project,\\n    ZEI3D_OT_open_project,\\n    " + source[header_pos:]
+    source = source[:header_pos] + "ZEI3D_OT_save_project,\n    ZEI3D_OT_open_project,\n    " + source[header_pos:]
 
     old_logo = 'layout.menu("TOPBAR_MT_blender", text="", icon=\'BLENDER\')'
     new_logo = 'layout.menu("TOPBAR_MT_blender", text="Z", icon=\'NONE\')'
