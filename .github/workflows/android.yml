@@ -60,6 +60,7 @@ jobs:
           python3 tools/verify_blender_runtime.py --stage "$STAGE"
           python3 tools/patch_blender_ui.py --stage "$STAGE"
           python3 tools/patch_blender_zei3d_projects.py --stage "$STAGE"
+          python3 tools/patch_touchview_floating_plus.py --stage "$STAGE"
           grep -R -q --include="space_topbar.py" "ZEI3D_NATIVE_WORKSPACE_TABS" "$STAGE/assets/extract"
           grep -R -q --include="space_topbar.py" "ZEI3D_NATIVE_PROJECT_FORMAT" "$STAGE/assets/extract"
 
