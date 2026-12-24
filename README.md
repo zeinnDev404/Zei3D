@@ -36,7 +36,7 @@ Implemented in the current integration branch:
 
 - Kotlin + Jetpack Compose Zei3D application shell and project UI.
 - Separate C++ geometry library and minimal JNI bridge (currently cube geometry only).
-- Blender 5.3.1 ARM64 runtime staging and Gradle packaging path in GitHub Actions.
+- Blender 5.3.0 Wide Support ARM64 runtime staging and Gradle packaging path in GitHub Actions.
 - Donor Blender NativeActivity registration and a guarded launcher entry in the Zei3D home screen (Android API 31+ when runtime files are staged).
 - A `.blend` document picker that forwards the selected document URI to the donor activity's native open-file path.
 - Original Blender SVG icon asset sync and static mapping validation pipeline.
