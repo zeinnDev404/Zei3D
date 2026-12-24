@@ -103,7 +103,6 @@ class MainActivity:ComponentActivity(){
             onExternalBlendHandled()
         }
     }
-    val context=LocalContext.current
     var dark by remember{mutableStateOf(true)}
     var accentName by remember{mutableStateOf("Blue")}
     val accent=when(accentName){"Orange"->Color(0xFFF28C28);"Violet"->Color(0xFF9875D5);"Moss Green"->Color(0xFF788B45);"Cyan"->Color(0xFF35AFC0);else->Color(0xFF2878E5)}
