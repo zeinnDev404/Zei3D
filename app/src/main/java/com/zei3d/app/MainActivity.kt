@@ -113,11 +113,9 @@ class MainActivity:ComponentActivity(){
                     ).show()
                 }
             },{payload->
-                android.widget.Toast.makeText(
-                    context,
-                    "This Zei3D project format is not a native .blend file yet.",
-                    android.widget.Toast.LENGTH_LONG
-                ).show()
+                projectToLoad=payload
+                workspace=true
+                homeRefresh++
             })
         }
     }
@@ -232,7 +230,7 @@ class MainActivity:ComponentActivity(){
             Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.fillMaxWidth().clickable{runCatching{openSaved(project.file.readText())}.onFailure{openError=it.message ?: "Unable to open project"}}){
                 Row(Modifier.padding(14.dp),verticalAlignment=Alignment.CenterVertically){
                     ZeiIcon("cube",tint=accent,size=21.dp);Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)){Text(project.name,color=fg,fontSize=13.sp,fontWeight=FontWeight.Medium);Text("Zei3D Project · ${project.file.length()/1024} KB",color=muted,fontSize=10.sp)}
+                    Column(Modifier.weight(1f)){Text(project.name,color=fg,fontSize=13.sp,fontWeight=FontWeight.Medium);Text("Zei3D Project · ${project.file.length()/1024} KB",color=muted,fontSize=10.sp);Text("Updated ${java.text.SimpleDateFormat("dd MMM yyyy, HH:mm",java.util.Locale.getDefault()).format(java.util.Date(project.file.lastModified()))}",color=muted.copy(alpha=.8f),fontSize=9.sp)}
                     Text("Open  ›",color=accent,fontSize=11.sp)
                 }
             }
@@ -320,6 +318,7 @@ class MainActivity:ComponentActivity(){
     var showDiscardCloseDialog by remember { mutableStateOf(false) }
     var showSaveDialog by remember { mutableStateOf(false) }
     var showRecoverDialog by remember { mutableStateOf(false) }
+    var showOpenRecentDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     var showLanguageMenu by remember { mutableStateOf(false) }
     var showThemeMenu by remember { mutableStateOf(false) }
@@ -387,7 +386,8 @@ class MainActivity:ComponentActivity(){
                 DropdownMenu(expanded=showFile, onDismissRequest={showFile=false}, modifier=Modifier.width(238.dp).background(Brush.verticalGradient(listOf(Color(0xFF414141),Color(0xFF292929),Color(0xFF242424))),RoundedCornerShape(6.dp)).border(1.dp,Color(0xFF555555),RoundedCornerShape(6.dp))) {
                     Text("PROJECT",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(start=14.dp,top=8.dp,bottom=3.dp))
                     DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("plus",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("New",color=fg)}},onClick={scene.clear();scene.add(PrimitiveType.CUBE,"Cube",false);sync("New project");showFile=false})
-                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("folder-open",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Recover",color=fg)}},onClick={showRecoverDialog=true;showFile=false})
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("folder-open",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Open Recent",color=fg)}},onClick={showOpenRecentDialog=true;showFile=false})
+                    DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("save",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Recover",color=fg)}},onClick={showRecoverDialog=true;showFile=false})
                     Divider(color=muted.copy(alpha=.25f))
                     Text("SAVE",color=muted,fontSize=9.sp,fontWeight=FontWeight.Bold,modifier=Modifier.padding(start=14.dp,top=7.dp,bottom=3.dp))
                     DropdownMenuItem(text={Row(verticalAlignment=Alignment.CenterVertically){ZeiIcon("save",tint=fg,size=17.dp);Spacer(Modifier.width(12.dp));Text("Save",color=fg)}},onClick={showSaveDialog=true;showFile=false})
@@ -873,6 +873,34 @@ class MainActivity:ComponentActivity(){
         AlertDialog(onDismissRequest={showSaveDialog=false},title={Text("Save Project")},text={Column{Text("Project name",fontSize=12.sp);TextField(value=projectName,onValueChange={projectName=it},singleLine=true,placeholder={Text("Untitled")})}},confirmButton={TextButton(onClick={
             runCatching{val name=projectName.trim().ifBlank{"Untitled"}.replace(Regex("[^A-Za-z0-9 _-]"),"_");File(projectFolder(context),"$name.zei3d").writeText(scene.serialize());status="Saved $name";showSaveDialog=false}.onFailure{status="Save failed: ${it.message}"}
         }){Text("Save",color=BlenderOrange)}},dismissButton={TextButton(onClick={showSaveDialog=false}){Text("Cancel")}})
+    }
+    if(showOpenRecentDialog){
+        val recentProjects=listHomeProjects(context)
+        AlertDialog(onDismissRequest={showOpenRecentDialog=false},title={Text("Open Recent")},text={
+            if(recentProjects.isEmpty()) Text("No saved projects yet.")
+            else Column(Modifier.heightIn(max=300.dp).verticalScroll(rememberScrollState())) {
+                recentProjects.forEach { project ->
+                    TextButton(onClick={
+                        runCatching {
+                            scene.load(project.file.readText())
+                            projectName=project.name
+                            sync("Opened ${project.name}")
+                            showOpenRecentDialog=false
+                        }.onFailure { status="Open failed: ${it.message}" }
+                    }) {
+                        Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                            ZeiIcon("folder-open",tint=BlenderOrange,size=17.dp)
+                            Spacer(Modifier.width(9.dp))
+                            Column(Modifier.weight(1f),horizontalAlignment=Alignment.Start) {
+                                Text(project.name,color=fg)
+                                Text("${project.file.length()/1024} KB · ${java.text.SimpleDateFormat("dd MMM yyyy, HH:mm",java.util.Locale.getDefault()).format(java.util.Date(project.file.lastModified()))}",color=muted,fontSize=9.sp)
+                            }
+                            Text("Open ›",color=BlenderOrange,fontSize=10.sp)
+                        }
+                    }
+                }
+            }
+        },confirmButton={TextButton(onClick={showOpenRecentDialog=false}){Text("Close")}})
     }
     if(showRecoverDialog){
         val recoverable=listHomeProjects(context)
