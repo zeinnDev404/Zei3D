@@ -40,11 +40,10 @@
         <activity
             android:name="org.blender.blender.BlenderActivity"
             android:label="Zei3D · Blender Engine"
-            android:launchMode="singleTask"
-            android:screenOrientation="user"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|screenLayout|density|navigation|uiMode"
+            android:launchMode="singleInstance"
+            android:screenOrientation="userLandscape"
+            android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
             android:exported="false">
-            <meta-data android:name="android.app.lib_name" android:value="blender" />
         </activity>
     </application>
 </manifest>
