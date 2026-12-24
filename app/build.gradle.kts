@@ -6,7 +6,8 @@ plugins {
 
 val blenderRuntimeStage = rootProject.projectDir.resolve("third_party/blender_build_android/android_apk_stage_full")
 val blenderRuntimeAvailable = blenderRuntimeStage.resolve("lib/arm64-v8a/libblender.so").isFile &&
-    blenderRuntimeStage.resolve("assets/blender_runtime.zip").isFile
+    blenderRuntimeStage.resolve("lib/arm64-v8a/libSDL3.so").isFile &&
+    blenderRuntimeStage.resolve("assets/extract").isDirectory
 
 val syncBlenderIcons by tasks.registering(Exec::class) {
     group = "build setup"
@@ -61,8 +62,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            java.srcDir("../third_party/blender/build_files/android/apk/app/src/main/java")
-            res.srcDir("../third_party/blender/build_files/android/apk/app/src/main/res")
+            java.srcDir("../third_party/blender/release/android/app/src/main/java")
             jniLibs.srcDir(blenderRuntimeStage.resolve("lib"))
             assets.srcDir(blenderRuntimeStage.resolve("assets"))
         }
