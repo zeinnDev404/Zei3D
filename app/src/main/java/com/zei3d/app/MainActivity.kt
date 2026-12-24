@@ -969,11 +969,11 @@ private fun LoginWelcomeScreen(
         Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth().widthIn(max=440.dp)) {
             Column(Modifier.padding(26.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)) {
                 Text("Zei3D",color=accent,fontSize=32.sp,fontWeight=FontWeight.Bold)
-                Text("Selamat datang",color=fg,fontSize=22.sp,fontWeight=FontWeight.SemiBold)
-                Text("Masuk atau buat akun untuk fitur akun dan sinkronisasi saat layanan tersedia. Kamu juga bisa memakai Zei3D tanpa login.",color=muted,fontSize=12.sp)
-                Button(onClick=onContinue,modifier=Modifier.fillMaxWidth()) { Text("Lanjut") }
-                OutlinedButton(onClick=onLater,modifier=Modifier.fillMaxWidth()) { Text("Nanti aja") }
-                Text("Pilihan ini tidak menghapus atau mengubah proyek lokal.",color=muted,fontSize=10.sp)
+                Text("Welcome",color=fg,fontSize=22.sp,fontWeight=FontWeight.SemiBold)
+                Text("Sign in or create an account to use account features and sync when the service becomes available. You can also use Zei3D without signing in.",color=muted,fontSize=12.sp)
+                Button(onClick=onContinue,modifier=Modifier.fillMaxWidth()) { Text("Continue") }
+                OutlinedButton(onClick=onLater,modifier=Modifier.fillMaxWidth()) { Text("Not now") }
+                Text("This choice will not delete or modify your local projects.",color=muted,fontSize=10.sp)
             }
         }
     }
