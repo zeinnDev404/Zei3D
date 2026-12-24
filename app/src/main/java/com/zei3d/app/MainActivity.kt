@@ -72,13 +72,14 @@ class MainActivity:ComponentActivity(){
 }
 
 @Composable private fun Zei3DApp(){
+    val context=LocalContext.current
     var dark by remember{mutableStateOf(true)}
     var accentName by remember{mutableStateOf("Blue")}
     val accent=when(accentName){"Orange"->Color(0xFFF28C28);"Violet"->Color(0xFF9875D5);"Moss Green"->Color(0xFF788B45);"Cyan"->Color(0xFF35AFC0);else->Color(0xFF2878E5)}
     var workspace by remember{mutableStateOf(false)};var homeRefresh by remember{mutableIntStateOf(0)};var projectToLoad by remember{mutableStateOf<String?>(null)}
     MaterialTheme(colorScheme=if(dark)darkColorScheme(primary=accent,secondary=accent,background=DarkBg,surface=DarkPanel)else lightColorScheme(primary=accent,secondary=accent,background=LightBg,surface=LightPanel)){
         Surface(Modifier.fillMaxSize(),color=if(dark)DarkBg else LightBg){
-            if(workspace)EditorScreen(dark,accent,accentName,{accentName=it},projectToLoad,{dark=!dark},{workspace=false;projectToLoad=null;homeRefresh++}) else HomeScreen(dark,accent,homeRefresh,{dark=!dark},{workspace=true;projectToLoad=null},{payload->projectToLoad=payload;workspace=true})
+            if(workspace)EditorScreen(dark,accent,accentName,{accentName=it},projectToLoad,{dark=!dark},{workspace=false;projectToLoad=null;homeRefresh++}) else HomeScreen(dark,accent,homeRefresh,{dark=!dark},{ if(BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT>=31){ context.startActivity(android.content.Intent(context,org.blender.blender.BlenderActivity::class.java)) } else { workspace=true;projectToLoad=null } },{payload->projectToLoad=payload;workspace=true})
         }
     }
 }
