@@ -1,0 +1,100 @@
+name: Zei3D Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - 'hotfix/**'
+      - 'feature/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install Android components
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.2.12479018" "ndk;28.2.13676358"
+
+      - name: Sync Blender SVG icon library
+        run: python3 tools/sync_blender_icons.py
+
+      - name: Validate every Blender SVG and UI mapping
+        run: python3 tools/validate_blender_icons.py
+
+      - name: Stage verified original Blender 5.3.1 FULL ARM64 engine and viewport runtime
+        run: |
+          set -euo pipefail
+          APK="$RUNNER_TEMP/blender-android-full.apk"
+          URL="https://github.com/Wanderson-Magalhaes/blender_for_android/releases/download/v5.3.1-android/Blender-Android-5.3.1-Full-Standard.apk"
+          curl --fail --location --retry 3 "$URL" --output "$APK"
+          echo "a3ae5c6daafd152ce178b4015c0c13289db5855b8e30c3a3de4b3f55fd1d0f1d  $APK" | sha256sum --check -
+          STAGE="third_party/blender_build_android/android_apk_stage_full"
+          mkdir -p "$STAGE"
+          unzip -oq "$APK" 'lib/arm64-v8a/*' 'assets/blender_runtime.zip' 'assets/blender_runtime.rev' -d "$STAGE"
+          test -s "$STAGE/lib/arm64-v8a/libblender.so"
+          test -s "$STAGE/assets/blender_runtime.zip"
+          test -s "$STAGE/assets/blender_runtime.rev"
+          python3 tools/verify_blender_runtime.py --stage "$STAGE"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Read app version
+        run: |
+          VERSION_NAME=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+
+      - name: Render-test all Blender SVG assets without an emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Maven Central can temporarily rate-limit Robolectric transitive
+          # artifacts (HTTP 429). Retry the complete test task with backoff;
+          # never skip the tests or turn dependency failures into success.
+          for attempt in 1 2 3 4; do
+            echo "SVG render test attempt ${attempt}/4"
+            if gradle --no-daemon :app:testDebugUnitTest; then
+              exit 0
+            fi
+            if [ "$attempt" -eq 4 ]; then
+              echo "SVG render tests failed after 4 attempts." >&2
+              exit 1
+            fi
+            delay=$((attempt * 20))
+            echo "Gradle test failed; retrying in ${delay}s (transient repository throttling may clear)."
+            sleep "$delay"
+          done
+
+      - name: Build APK
+        run: |
+          gradle :app:assembleDebug
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/Zei3D-v${VERSION_NAME}-debug.apk"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zei3D-v${{ env.VERSION_NAME }}-debug
+          path: dist/Zei3D-v${{ env.VERSION_NAME }}-debug.apk
+          if-no-files-found: error
+
