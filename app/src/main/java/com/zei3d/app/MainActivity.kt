@@ -99,9 +99,18 @@ class MainActivity:ComponentActivity(){
     var accentName by remember{mutableStateOf("Blue")}
     val accent=when(accentName){"Orange"->Color(0xFFF28C28);"Violet"->Color(0xFF9875D5);"Moss Green"->Color(0xFF788B45);"Cyan"->Color(0xFF35AFC0);else->Color(0xFF2878E5)}
     var workspace by remember{mutableStateOf(false)};var homeRefresh by remember{mutableIntStateOf(0)};var projectToLoad by remember{mutableStateOf<String?>(null)}
+    val accountPrefs=context.getSharedPreferences("zei3d_account_ui",android.content.Context.MODE_PRIVATE)
+    var loginPrompt by remember { mutableStateOf(!accountPrefs.getBoolean("login_prompt_seen",false)) }
+    var showAccount by remember { mutableStateOf(false) }
     MaterialTheme(colorScheme=if(dark)darkColorScheme(primary=accent,secondary=accent,background=DarkBg,surface=DarkPanel)else lightColorScheme(primary=accent,secondary=accent,background=LightBg,surface=LightPanel)){
         Surface(Modifier.fillMaxSize(),color=if(dark)DarkBg else LightBg){
-            if(workspace)EditorScreen(dark,accent,accentName,{accentName=it},projectToLoad,{dark=!dark},{workspace=false;projectToLoad=null;homeRefresh++}) else HomeScreen(dark,accent,homeRefresh,{dark=!dark},{
+            if(workspace)EditorScreen(dark,accent,accentName,{accentName=it},projectToLoad,{dark=!dark},{workspace=false;projectToLoad=null;homeRefresh++})
+            else if(showAccount) ZeiAccountScreen(dark,accent){showAccount=false;accountPrefs.edit().putBoolean("login_prompt_seen",true).apply()}
+            else if(loginPrompt) LoginWelcomeScreen(dark,accent,
+                onContinue={loginPrompt=false;showAccount=true},
+                onLater={loginPrompt=false;accountPrefs.edit().putBoolean("login_prompt_seen",true).apply()}
+            )
+            else HomeScreen(dark,accent,homeRefresh,{dark=!dark},{showAccount=true},{
                 if (BlenderRuntime.isAvailable()) {
                     runCatching { BlenderRuntime.launch(context) }
                         .onFailure { android.widget.Toast.makeText(context, it.message ?: "Unable to start Blender", android.widget.Toast.LENGTH_LONG).show() }
@@ -121,7 +130,7 @@ class MainActivity:ComponentActivity(){
     }
 }
 
-@Composable private fun HomeScreen(dark:Boolean,accent:Color,refresh:Int,toggle:()->Unit,openNew:()->Unit,openSaved:(String)->Unit){
+@Composable private fun HomeScreen(dark:Boolean,accent:Color,refresh:Int,toggle:()->Unit,onLogin:()->Unit,openNew:()->Unit,openSaved:(String)->Unit){
     val context=LocalContext.current
     val projects=remember(refresh){listHomeProjects(context)}
     val fg=if(dark)Color.White else Color(0xFF20313A)
@@ -172,6 +181,7 @@ class MainActivity:ComponentActivity(){
                     Text("3D MODELING WORKSPACE · ${BuildConfig.VERSION_NAME}",color=muted,fontSize=10.sp)
                 }
             }
+            TextButton(onClick=onLogin,contentPadding=PaddingValues(horizontal=9.dp,vertical=4.dp)){Text("Login",color=accent,fontSize=11.sp)}
             ZeiIcon(if(dark)"sun" else "moon",tint=fg,size=20.dp,modifier=Modifier.clickable{toggle()}.padding(8.dp))
         }
         Spacer(Modifier.height(4.dp))
@@ -940,4 +950,31 @@ class MainActivity:ComponentActivity(){
         )
     }
 
+}
+
+@Composable
+private fun LoginWelcomeScreen(
+    dark:Boolean,
+    accent:Color,
+    onContinue:()->Unit,
+    onLater:()->Unit
+) {
+    val fg=if(dark)Color.White else Color(0xFF20313A)
+    val muted=fg.copy(alpha=.68f)
+    Column(
+        Modifier.fillMaxSize().background(if(dark)DarkBg else LightBg).padding(24.dp),
+        horizontalAlignment=Alignment.CenterHorizontally,
+        verticalArrangement=Arrangement.Center
+    ) {
+        Surface(color=if(dark)DarkPanel else LightPanel,shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth().widthIn(max=440.dp)) {
+            Column(Modifier.padding(26.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                Text("Zei3D",color=accent,fontSize=32.sp,fontWeight=FontWeight.Bold)
+                Text("Selamat datang",color=fg,fontSize=22.sp,fontWeight=FontWeight.SemiBold)
+                Text("Masuk atau buat akun untuk fitur akun dan sinkronisasi saat layanan tersedia. Kamu juga bisa memakai Zei3D tanpa login.",color=muted,fontSize=12.sp)
+                Button(onClick=onContinue,modifier=Modifier.fillMaxWidth()) { Text("Lanjut") }
+                OutlinedButton(onClick=onLater,modifier=Modifier.fillMaxWidth()) { Text("Nanti aja") }
+                Text("Pilihan ini tidak menghapus atau mengubah proyek lokal.",color=muted,fontSize=10.sp)
+            }
+        }
+    }
 }
