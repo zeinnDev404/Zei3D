@@ -54,6 +54,8 @@ private fun listHomeProjects(context:android.content.Context):List<HomeProject> 
     projectFolder(context).listFiles()?.filter{it.isFile&&it.extension=="zei3d"}?.sortedByDescending{it.lastModified()}?.map{HomeProject(it.nameWithoutExtension,it)}?: emptyList()
 
 class MainActivity:ComponentActivity(){
+    private var pendingBlendUri by mutableStateOf<Uri?>(null)
+
     @Suppress("DEPRECATION")
     private fun hideSystemBars(){
         if(android.os.Build.VERSION.SDK_INT>=28){
@@ -67,11 +69,40 @@ class MainActivity:ComponentActivity(){
             or android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             or android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
     }
-    override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState);hideSystemBars();setContent{Zei3DApp()}}
+    override fun onCreate(savedInstanceState:Bundle?){
+        super.onCreate(savedInstanceState)
+        pendingBlendUri=if(intent?.action==android.content.Intent.ACTION_VIEW) intent?.data else null
+        hideSystemBars()
+        setContent{Zei3DApp(pendingBlendUri){pendingBlendUri=null}}
+    }
+    override fun onNewIntent(intent:android.content.Intent){
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if(intent.action==android.content.Intent.ACTION_VIEW) pendingBlendUri=intent.data
+    }
     override fun onWindowFocusChanged(hasFocus:Boolean){super.onWindowFocusChanged(hasFocus);if(hasFocus)hideSystemBars()}
 }
 
-@Composable private fun Zei3DApp(){
+@Composable private fun Zei3DApp(externalBlendUri:Uri?=null,onExternalBlendHandled:()->Unit={}){
+    val context=LocalContext.current
+    LaunchedEffect(externalBlendUri){
+        val uri=externalBlendUri ?: return@LaunchedEffect
+        try {
+            check(BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT>=31) {
+                "The native Blender runtime requires Android 12 or newer in this build."
+            }
+            val launch=android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                setClass(context,org.blender.blender.BlenderActivity::class.java)
+                setDataAndType(uri,"application/octet-stream")
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(launch)
+        } catch(error:Exception) {
+            android.widget.Toast.makeText(context,error.message ?: "Unable to open Blender project",android.widget.Toast.LENGTH_LONG).show()
+        } finally {
+            onExternalBlendHandled()
+        }
+    }
     val context=LocalContext.current
     var dark by remember{mutableStateOf(true)}
     var accentName by remember{mutableStateOf("Blue")}
