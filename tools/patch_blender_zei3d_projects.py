@@ -71,8 +71,8 @@ def main():
     if source.count(anchor) != 1:
         raise SystemExit("Could not identify Blender topbar class registration block.")
     source = source.replace(anchor, OPERATOR_SOURCE + "\n" + anchor, 1)
-    old = "classes = (\n    TOPBAR_HT_upper_bar,"
-    new = "classes = (\n    ZEI3D_OT_save_project,\n    ZEI3D_OT_open_project,\n    TOPBAR_HT_upper_bar,"
+    old = "classes = (\n    ZEI3D_OT_workspace_switch,\n    ZEI3D_MT_workspace_overflow,\n    TOPBAR_HT_upper_bar,"
+    new = "classes = (\n    ZEI3D_OT_save_project,\n    ZEI3D_OT_open_project,\n    ZEI3D_OT_workspace_switch,\n    ZEI3D_MT_workspace_overflow,\n    TOPBAR_HT_upper_bar,"
     if old not in source:
         raise SystemExit("Could not safely add Zei3D operators to Blender's class registry.")
     source = source.replace(old, new, 1)
