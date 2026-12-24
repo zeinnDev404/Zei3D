@@ -39,13 +39,13 @@ jobs:
       - name: Validate every Blender SVG and UI mapping
         run: python3 tools/validate_blender_icons.py
 
-      - name: Stage verified original Blender 5.3.1 FULL ARM64 engine and viewport runtime
+      - name: Stage verified original Blender 5.3.0 FULL ARM64 engine and viewport runtime
         run: |
           set -euo pipefail
           APK="$RUNNER_TEMP/blender-android-full.apk"
-          URL="https://github.com/Wanderson-Magalhaes/blender_for_android/releases/download/v5.3.1-android/Blender-Android-5.3.1-Full-Standard.apk"
+          URL="https://github.com/Wanderson-Magalhaes/blender_for_android/releases/download/v5.3.0-android/blender-full-20261110-211729-6d26b11b.apk"
           curl --fail --location --retry 3 "$URL" --output "$APK"
-          echo "a3ae5c6daafd152ce178b4015c0c13289db5855b8e30c3a3de4b3f55fd1d0f1d  $APK" | sha256sum --check -
+          echo "6d26b11bda0b6773c692aa05cce6b841f6408df10c272a9b22c55a2086b31476  $APK" | sha256sum --check -
           STAGE="third_party/blender_build_android/android_apk_stage_full"
           mkdir -p "$STAGE"
           unzip -oq "$APK" 'lib/arm64-v8a/*' 'assets/blender_runtime.zip' 'assets/blender_runtime.rev' -d "$STAGE"
