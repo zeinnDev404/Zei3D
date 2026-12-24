@@ -95,8 +95,30 @@ class MainActivity:ComponentActivity(){
     var openError by remember { mutableStateOf<String?>(null) }
     val openProjectLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->
         if(uri!=null) runCatching {
-            val payload=context.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()} ?: error("Cannot read selected file")
-            openSaved(payload)
+            val header=context.contentResolver.openInputStream(uri)?.use { input ->
+                ByteArray(7).also { buffer ->
+                    var offset=0
+                    while(offset<buffer.size) {
+                        val count=input.read(buffer,offset,buffer.size-offset)
+                        if(count<0) break
+                        offset+=count
+                    }
+                }
+            } ?: error("Cannot read selected file")
+            if(String(header, Charsets.US_ASCII)=="BLENDER") {
+                check(BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT>=31) {
+                    "The native Blender runtime requires Android 12 or newer in this build."
+                }
+                val intent=android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
+                    setClass(context,org.blender.blender.BlenderActivity::class.java)
+                    setDataAndType(uri,"application/octet-stream")
+                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(intent)
+            } else {
+                val payload=context.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()} ?: error("Cannot read selected project")
+                openSaved(payload)
+            }
         }.onFailure { openError=it.message ?: "Unable to open project" }
     }
     val openBlendLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->
