@@ -114,10 +114,19 @@ class MainActivity:ComponentActivity(){
                     runCatching { context.startActivity(android.content.Intent(context, org.blender.blender.BlenderActivity::class.java)) }
                         .onFailure { android.widget.Toast.makeText(context, it.message ?: "Unable to start Blender", android.widget.Toast.LENGTH_LONG).show() }
                 } else {
-                    workspace=true
-                    projectToLoad=null
+                    android.widget.Toast.makeText(
+                        context,
+                        "Blender runtime is unavailable or requires Android 12+. The placeholder editor will not be opened.",
+                        android.widget.Toast.LENGTH_LONG
+                    ).show()
                 }
-            },{payload->projectToLoad=payload;workspace=true})
+            },{payload->
+                android.widget.Toast.makeText(
+                    context,
+                    "This Zei3D project format is not a native .blend file yet.",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
+            })
         }
     }
 }
