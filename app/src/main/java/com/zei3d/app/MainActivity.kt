@@ -109,7 +109,15 @@ class MainActivity:ComponentActivity(){
     var workspace by remember{mutableStateOf(false)};var homeRefresh by remember{mutableIntStateOf(0)};var projectToLoad by remember{mutableStateOf<String?>(null)}
     MaterialTheme(colorScheme=if(dark)darkColorScheme(primary=accent,secondary=accent,background=DarkBg,surface=DarkPanel)else lightColorScheme(primary=accent,secondary=accent,background=LightBg,surface=LightPanel)){
         Surface(Modifier.fillMaxSize(),color=if(dark)DarkBg else LightBg){
-            if(workspace)EditorScreen(dark,accent,accentName,{accentName=it},projectToLoad,{dark=!dark},{workspace=false;projectToLoad=null;homeRefresh++}) else HomeScreen(dark,accent,homeRefresh,{dark=!dark},{ workspace=true;projectToLoad=null },{payload->projectToLoad=payload;workspace=true})
+            if(workspace)EditorScreen(dark,accent,accentName,{accentName=it},projectToLoad,{dark=!dark},{workspace=false;projectToLoad=null;homeRefresh++}) else HomeScreen(dark,accent,homeRefresh,{dark=!dark},{
+                if (BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT >= 31) {
+                    runCatching { context.startActivity(android.content.Intent(context, org.blender.blender.BlenderActivity::class.java)) }
+                        .onFailure { android.widget.Toast.makeText(context, it.message ?: "Unable to start Blender", android.widget.Toast.LENGTH_LONG).show() }
+                } else {
+                    workspace=true
+                    projectToLoad=null
+                }
+            },{payload->projectToLoad=payload;workspace=true})
         }
     }
 }
