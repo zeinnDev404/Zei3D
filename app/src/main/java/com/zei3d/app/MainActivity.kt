@@ -158,8 +158,8 @@ class MainActivity:ComponentActivity(){
     val openBlendLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->
         if(uri!=null){
             if(BlenderRuntime.isAvailable()){
-                runCatching { BlenderRuntime.launch(context, uri) }.onFailure
-                }.onFailure { openError=it.message ?: "Unable to open Blender project" }
+                runCatching { BlenderRuntime.launch(context, uri) }
+                    .onFailure { openError=it.message ?: "Unable to open Blender project" }
             } else {
                 openError="The Blender runtime is not packaged in this build, or Android 12+ is required."
             }
