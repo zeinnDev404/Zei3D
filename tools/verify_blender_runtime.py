@@ -35,13 +35,16 @@ def validate_elf(path: Path) -> None:
 def validate(stage: Path) -> int:
     lib_dir = stage / "lib" / "arm64-v8a"
     blender_lib = lib_dir / "libblender.so"
-    runtime_zip = stage / "assets" / "blender_runtime.zip"
-    revision_file = stage / "assets" / "blender_runtime.rev"
+    sdl_lib = lib_dir / "libSDL3.so"
+    runtime_dir = stage / "assets" / "extract"
+    revision_file = stage / "assets" / "wide_support.rev"
 
     if not blender_lib.is_file() or blender_lib.stat().st_size == 0:
         fail(f"missing or empty {blender_lib}")
-    if not runtime_zip.is_file() or runtime_zip.stat().st_size == 0:
-        fail(f"missing or empty {runtime_zip}")
+    if not sdl_lib.is_file() or sdl_lib.stat().st_size == 0:
+        fail(f"missing or empty {sdl_lib}")
+    if not runtime_dir.is_dir() or not any(path.is_file() for path in runtime_dir.rglob("*")):
+        fail(f"missing or empty extracted runtime directory {runtime_dir}")
     if not revision_file.is_file() or not revision_file.read_text(encoding="utf-8").strip():
         fail(f"missing or empty {revision_file}")
 
@@ -51,21 +54,14 @@ def validate(stage: Path) -> int:
     for library in libraries:
         validate_elf(library)
 
-    try:
-        with zipfile.ZipFile(runtime_zip) as archive:
-            members = [item for item in archive.infolist() if not item.is_dir()]
-            if not members:
-                fail(f"{runtime_zip} contains no runtime files")
-            corrupt_member = archive.testzip()
-            if corrupt_member is not None:
-                fail(f"{runtime_zip} has a corrupt member: {corrupt_member}")
-    except zipfile.BadZipFile:
-        fail(f"{runtime_zip} is not a valid ZIP archive")
+    runtime_files = [path for path in runtime_dir.rglob("*") if path.is_file()]
+    if not runtime_files:
+        fail(f"{runtime_dir} contains no runtime files")
 
     print(
         "Blender runtime validation PASSED: "
-        f"{len(libraries)} AArch64 shared libraries, "
-        f"{len(members)} intact runtime archive files, "
+        f"{len(libraries)} AArch64 shared libraries including SDL3, "
+        f"{len(runtime_files)} extracted runtime files, "
         f"revision={revision_file.read_text(encoding='utf-8').strip()}"
     )
     return 0
