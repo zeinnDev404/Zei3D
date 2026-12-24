@@ -88,15 +88,7 @@ class MainActivity:ComponentActivity(){
     LaunchedEffect(externalBlendUri){
         val uri=externalBlendUri ?: return@LaunchedEffect
         try {
-            check(BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT>=31) {
-                "The native Blender runtime requires Android 12 or newer in this build."
-            }
-            val launch=android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                setClass(context,org.blender.blender.BlenderActivity::class.java)
-                setDataAndType(uri,"application/octet-stream")
-                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            context.startActivity(launch)
+            BlenderRuntime.launch(context, uri)
         } catch(error:Exception) {
             android.widget.Toast.makeText(context,error.message ?: "Unable to open Blender project",android.widget.Toast.LENGTH_LONG).show()
         } finally {
@@ -110,8 +102,8 @@ class MainActivity:ComponentActivity(){
     MaterialTheme(colorScheme=if(dark)darkColorScheme(primary=accent,secondary=accent,background=DarkBg,surface=DarkPanel)else lightColorScheme(primary=accent,secondary=accent,background=LightBg,surface=LightPanel)){
         Surface(Modifier.fillMaxSize(),color=if(dark)DarkBg else LightBg){
             if(workspace)EditorScreen(dark,accent,accentName,{accentName=it},projectToLoad,{dark=!dark},{workspace=false;projectToLoad=null;homeRefresh++}) else HomeScreen(dark,accent,homeRefresh,{dark=!dark},{
-                if (BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT >= 31) {
-                    runCatching { context.startActivity(android.content.Intent(context, org.blender.blender.BlenderActivity::class.java)) }
+                if (BlenderRuntime.isAvailable()) {
+                    runCatching { BlenderRuntime.launch(context) }
                         .onFailure { android.widget.Toast.makeText(context, it.message ?: "Unable to start Blender", android.widget.Toast.LENGTH_LONG).show() }
                 } else {
                     android.widget.Toast.makeText(
@@ -156,12 +148,7 @@ class MainActivity:ComponentActivity(){
                 check(BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT>=31) {
                     "The native Blender runtime requires Android 12 or newer in this build."
                 }
-                val intent=android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                    setClass(context,org.blender.blender.BlenderActivity::class.java)
-                    setDataAndType(uri,"application/octet-stream")
-                    addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                context.startActivity(intent)
+                BlenderRuntime.launch(context, uri)
             } else {
                 val payload=context.contentResolver.openInputStream(uri)?.bufferedReader()?.use{it.readText()} ?: error("Cannot read selected project")
                 openSaved(payload)
@@ -170,14 +157,8 @@ class MainActivity:ComponentActivity(){
     }
     val openBlendLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri:Uri?->
         if(uri!=null){
-            if(BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT>=31){
-                runCatching {
-                    val intent=android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
-                        setClass(context,org.blender.blender.BlenderActivity::class.java)
-                        setDataAndType(uri,"application/octet-stream")
-                        addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }
-                    context.startActivity(intent)
+            if(BlenderRuntime.isAvailable()){
+                runCatching { BlenderRuntime.launch(context, uri) }.onFailure
                 }.onFailure { openError=it.message ?: "Unable to open Blender project" }
             } else {
                 openError="The Blender runtime is not packaged in this build, or Android 12+ is required."
@@ -205,9 +186,9 @@ class MainActivity:ComponentActivity(){
                 Text("›",color=accent,fontSize=22.sp)
             }
         }
-        if (BuildConfig.BLENDER_RUNTIME_AVAILABLE && android.os.Build.VERSION.SDK_INT >= 31) {
+        if (BlenderRuntime.isAvailable()) {
             Surface(color=panel,shape=RoundedCornerShape(7.dp),modifier=Modifier.fillMaxWidth().clickable {
-                context.startActivity(android.content.Intent(context, org.blender.blender.BlenderActivity::class.java))
+                BlenderRuntime.launch(context)
             }) {
                 Row(Modifier.padding(16.dp),verticalAlignment=Alignment.CenterVertically) {
                     ZeiIcon("blender",tint=accent,size=27.dp);Spacer(Modifier.width(14.dp))
