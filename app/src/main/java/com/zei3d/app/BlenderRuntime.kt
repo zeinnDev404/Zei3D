@@ -15,18 +15,17 @@ import java.io.File
 object BlenderRuntime {
     private val androidGpuArguments = listOf(
         "--gpu-backend",
-        "vulkan",
-        "--debug-gpu-backend-no-fallback"
+        "vulkan"
     )
 
     fun isAvailable(): Boolean =
         BuildConfig.BLENDER_RUNTIME_AVAILABLE && Build.VERSION.SDK_INT >= 31
 
     private fun configureAndroidGpu(context: Context) {
-        // GHOST_AndroidMain reads this file before Blender initializes WM/GPU.
-        // Android builds ship Vulkan only; allowing backend auto-detection to
-        // fall through to GPU_BACKEND_NONE creates a DummyBackend whose SSBO
-        // allocator returns null, then DebugDraw::reset dereferences it.
+        // Let Blender run its Vulkan support/driver-feature detection. Forcing
+        // --debug-gpu-backend-no-fallback skips that probe and can initialize
+        // Vulkan on a driver Blender has already identified as unsupported.
+        // The Android GHOST backend itself only creates Vulkan drawing contexts.
         val argsFile = File(context.filesDir, "blender_args.txt")
         val contents = androidGpuArguments.joinToString(separator = "\n", postfix = "\n")
         val temporary = File(context.filesDir, "blender_args.txt.tmp")
